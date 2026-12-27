@@ -141,7 +141,7 @@ def sheet_to_dicts(ws) -> list[dict]:
     return result
 
 
-# 🛠️ THAY THẾ PLACEHOLDER CHUẨN PYTHON-DOCX (GIỮ NGUYÊN ĐỊNH DẠNG)
+# 🛠️ THAY THẾ PLACEHOLDER CHUẨN PYTHON-DOCX (BẢO VỆ LOGO/ẢNH & GIỮ ĐỊNH DẠNG)
 def replace_text_in_paragraph(paragraph, replacements: dict):
     full_text = paragraph.text
     has_replacement = False
@@ -152,12 +152,15 @@ def replace_text_in_paragraph(paragraph, replacements: dict):
             has_replacement = True
             
     if has_replacement:
-        if paragraph.runs:
-            paragraph.runs[0].text = full_text
-            for r in paragraph.runs[1:]:
+        # Bỏ qua các run chứa hình ảnh/logo (<w:drawing> hoặc <w:pict>) để tránh làm mất logo
+        text_runs = [
+            r for r in paragraph.runs
+            if not r._element.xpath(".//w:drawing | .//w:pict")
+        ]
+        if text_runs:
+            text_runs[0].text = full_text
+            for r in text_runs[1:]:
                 r.text = ""
-        else:
-            paragraph.text = full_text
 
 
 def has_ds_placeholder(doc: docx.Document, prefix: str = "ds") -> bool:
@@ -202,12 +205,14 @@ def fill_ds_table(doc: docx.Document, rows_data: list[dict], prefix: str = "ds")
                         for key in matches:
                             val = item.get(key, item.get(f"{prefix}.{key}", ""))
                             full_text = full_text.replace(f"{{{{{prefix}.{key}}}}}", str(val))
-                        if p.runs:
-                            p.runs[0].text = full_text
-                            for r in p.runs[1:]:
+                        text_runs = [
+                            r for r in p.runs
+                            if not r._element.xpath(".//w:drawing | .//w:pict")
+                        ]
+                        if text_runs:
+                            text_runs[0].text = full_text
+                            for r in text_runs[1:]:
                                 r.text = ""
-                        else:
-                            p.text = full_text
 
         # Xóa dòng mẫu {{ds.xxx}} sau khi đã chèn hết dữ liệu
         table._tbl.remove(template_tr)
@@ -222,6 +227,29 @@ def replace_placeholders_docx(doc: docx.Document, replacements: dict):
             for cell in row.cells:
                 for p in cell.paragraphs:
                     replace_text_in_paragraph(p, replacements)
+
+
+def merge_docs_keep_media(docs: list[docx.Document]) -> bytes:
+    """Gộp nhiều file docx thành 1 file duy nhất mà KHÔNG làm mất logo/hình ảnh."""
+    if not docs:
+        raise ValueError("Danh sách tài liệu rỗng")
+
+    if len(docs) == 1:
+        output_stream = io.BytesIO()
+        docs[0].save(output_stream)
+        output_stream.seek(0)
+        return output_stream.getvalue()
+
+    from docxcompose.composer import Composer
+    composer = Composer(docs[0])
+    for doc_item in docs[1:]:
+        doc_item.add_page_break()
+        composer.append(doc_item)
+
+    output_stream = io.BytesIO()
+    composer.save(output_stream)
+    output_stream.seek(0)
+    return output_stream.getvalue()
 
 
 def get_template_bytes(template_name: Optional[str] = None, custom_bytes: Optional[bytes] = None) -> bytes:
@@ -420,7 +448,7 @@ async def upload_template_to_github(template_file: UploadFile = File(...)):
         raise HTTPException(status_code=500, detail=f"Không thể lưu biểu mẫu lên GitHub: {err_msg}")
 
 
-# 🚀 TRỘN DỮ LIỆU MAIL MERGE (HỖ TRỢ CẢ 2 SHEET MASTER/DETAIL & 1 SHEET CŨ)
+# 🚀 TRỘN DỮ LIỆU MAIL MERGE (GIỮ NGUYÊN LOGO, HỖ TRỢ 2 SHEET MASTER/DETAIL & 1 SHEET CŨ)
 @app.post("/api/merge")
 @app.post("/merge")
 async def merge_files(
@@ -466,8 +494,8 @@ async def merge_files(
                 raise HTTPException(status_code=400, detail="Không có dòng Master hợp lệ để xử lý!")
 
             if export_mode == "single_doc":
-                merged_doc = docx.Document()
-                for idx, m_row in enumerate(valid_masters, start=1):
+                built_docs = []
+                for m_row in valid_masters:
                     num_fmt = str(m_row.get("DauPhanCachPhanNghin", "VN") or "VN").strip().upper()
                     ma_phieu = str(m_row.get("MaPhieu", "") or "").strip()
 
@@ -488,16 +516,11 @@ async def merge_files(
                     if has_ds_placeholder(doc_temp):
                         fill_ds_table(doc_temp, formatted_details, prefix="ds")
 
-                    if idx > 1:
-                        merged_doc.add_page_break()
-                    for element in doc_temp.element.body:
-                        merged_doc.element.body.append(element)
+                    built_docs.append(doc_temp)
 
-                output_stream = io.BytesIO()
-                merged_doc.save(output_stream)
-                output_stream.seek(0)
+                merged_bytes = merge_docs_keep_media(built_docs)
                 return Response(
-                    content=output_stream.getvalue(),
+                    content=merged_bytes,
                     media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     headers={"Content-Disposition": "attachment; filename=Mail_Merge_MasterDetail.docx"}
                 )
@@ -565,9 +588,8 @@ async def merge_files(
             raise HTTPException(status_code=400, detail="Không có dòng dữ liệu hợp lệ để xử lý!")
 
         if export_mode == "single_doc":
-            merged_doc = docx.Document()
-            
-            for idx, row_dict in enumerate(valid_rows):
+            built_docs = []
+            for row_dict in valid_rows:
                 num_fmt = str(row_dict.get("DauPhanCachPhanNghin", "VN") or "VN").strip().upper()
                 replacements = {k: format_cell_value(v, num_fmt) for k, v in row_dict.items()}
 
@@ -576,19 +598,11 @@ async def merge_files(
 
                 doc_temp = docx.Document(io.BytesIO(template_bytes))
                 replace_placeholders_docx(doc_temp, replacements)
+                built_docs.append(doc_temp)
 
-                if idx > 0:
-                    merged_doc.add_page_break()
-
-                for element in doc_temp.element.body:
-                    merged_doc.element.body.append(element)
-
-            output_stream = io.BytesIO()
-            merged_doc.save(output_stream)
-            output_stream.seek(0)
-
+            merged_bytes = merge_docs_keep_media(built_docs)
             return Response(
-                content=output_stream.getvalue(),
+                content=merged_bytes,
                 media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                 headers={"Content-Disposition": "attachment; filename=Mail_Merge_Merged.docx"}
             )
