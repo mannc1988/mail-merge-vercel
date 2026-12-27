@@ -34,12 +34,19 @@ TEMP_PREVIEW_DIR = Path("/tmp/preview_files")
 TEMP_PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
 
 
+def clean_str(val: Any) -> str:
+    """Làm sạch chuỗi, loại bỏ khoảng trắng thường và ký tự non-breaking space (\xa0)."""
+    if val is None:
+        return ""
+    return str(val).replace("\xa0", " ").strip()
+
+
 def create_user_guide_docx_bytes() -> bytes:
     doc = SpireDocument()
     sec = doc.AddSection()
     sec.AddParagraph().AppendText("HƯỚNG DẪN SỬ DỤNG HỆ THỐNG MAIL MERGE")
-    sec.AddParagraph().AppendText("1. Sheet Master: Lưu các giá trị ĐƠN (không phải ds), gồm MaPhieu, BieuMau, TrangThai, DauPhanCachPhanNghin, TenFileXuat và các trường {{Key}}.")
-    sec.AddParagraph().AppendText("2. Sheet Detail: Lưu các giá trị BẢNG LẶP (ds), gồm MaPhieu, TenBang (ds, ds1, ds2,...) và các cột {{ds.cot}}, {{ds1.cot}}, {{ds2.cot}}...")
+    sec.AddParagraph().AppendText("1. Sheet Master: Lưu các giá trị ĐƠN (không phải bảng), gồm MaPhieu, BieuMau, TrangThai, DauPhanCachPhanNghin, TenFileXuat và các nhãn {{Key}}.")
+    sec.AddParagraph().AppendText("2. Sheet Detail: Lưu các giá trị BẢNG LẶP, gồm MaPhieu, TenBang (tên tiền tố trong Word, ví dụ: NOI_TINH_VNPT_PGD, ds, ds1, ds2) và các cột tương ứng.")
     stream = io.BytesIO()
     doc.SaveToStream(stream, SpireFileFormat.Docx)
     doc.Close()
@@ -72,7 +79,7 @@ def format_cell_value(val: Any, num_format_type: str = "VN") -> str:
         is_num = True
         num_val = val
     elif isinstance(val, str):
-        cleaned_str = val.strip().replace(',', '.')
+        cleaned_str = clean_str(val).replace(',', '.')
         try:
             num_val = float(cleaned_str) if '.' in cleaned_str else int(cleaned_str)
             is_num = True
@@ -80,7 +87,7 @@ def format_cell_value(val: Any, num_format_type: str = "VN") -> str:
             is_num = False
 
     if is_num and num_val is not None:
-        fmt_type = str(num_format_type).strip().upper()
+        fmt_type = clean_str(num_format_type).upper()
         if isinstance(num_val, float):
             str_float = f"{num_val:.10f}".rstrip('0').rstrip('.')
             if '.' in str_float:
@@ -95,79 +102,122 @@ def format_cell_value(val: Any, num_format_type: str = "VN") -> str:
             formatted = formatted.replace(",", "X").replace(".", ",").replace("X", ".")
         return formatted
 
-    return str(val)
+    return clean_str(val)
 
 
 def sheet_to_dicts(ws) -> list[dict]:
     rows = list(ws.iter_rows(values_only=True))
     if not rows or len(rows) < 2:
         return []
-    headers = [str(cell).strip() if cell is not None else f"Column_{i}" for i, cell in enumerate(rows[0])]
+    headers = [clean_str(cell) if cell is not None else f"Column_{i}" for i, cell in enumerate(rows[0])]
     result = []
     for row in rows[1:]:
-        if all(v is None or str(v).strip() == "" for v in row):
+        if all(v is None or clean_str(v) == "" for v in row):
             continue
         result.append({h: val for h, val in zip(headers, row)})
     return result
 
 
-# Thay thế nhãn ĐƠN (từ Master) — bảo vệ logo/hình ảnh
-def replace_text_in_paragraph(paragraph, replacements: dict):
-    full_text = paragraph.text
-    has_replacement = False
-    for key, val in replacements.items():
-        placeholder = f"{{{{{key}}}}}"
-        if placeholder in full_text:
-            full_text = full_text.replace(placeholder, str(val))
-            has_replacement = True
+def is_image_run(run) -> bool:
+    """Kiểm tra run có chứa hình ảnh/logo/drawing hay không."""
+    return bool(run._element.xpath(".//w:drawing | .//w:pict"))
 
-    if has_replacement:
-        text_runs = [
-            r for r in paragraph.runs
-            if not r._element.xpath(".//w:drawing | .//w:pict")
-        ]
-        if text_runs:
-            text_runs[0].text = full_text
-            for r in text_runs[1:]:
-                r.text = ""
+
+# 🛠️ THAY THẾ GIỮ NGUYÊN 100% ĐỊNH DẠNG GỐC TRÊN TỪNG RUN (BẢO VỆ LOGO & FONT/SIZE/BOLD/COLOR)
+def replace_key_preserve_format(paragraph, old_text: str, new_text: str):
+    if old_text not in paragraph.text:
+        return
+
+    # Ưu tiên 1: nếu placeholder nằm trọn trong 1 run -> thay trực tiếp trên run đó
+    for run in paragraph.runs:
+        if is_image_run(run):
+            continue
+        if old_text in run.text:
+            run.text = run.text.replace(old_text, new_text)
+            if old_text not in paragraph.text:
+                return
+
+    # Ưu tiên 2: nếu Word tự tách {{Key}} thành nhiều run rời rạc
+    while old_text in paragraph.text:
+        text_runs = [r for r in paragraph.runs if not is_image_run(r)]
+        if not text_runs:
+            break
+
+        full = "".join(r.text for r in text_runs)
+        start_idx = full.find(old_text)
+        if start_idx == -1:
+            break
+        end_idx = start_idx + len(old_text)
+
+        cur_pos = 0
+        replaced = False
+        for run in text_runs:
+            r_len = len(run.text)
+            r_start = cur_pos
+            r_end = cur_pos + r_len
+            cur_pos = r_end
+
+            if r_end <= start_idx or r_start >= end_idx:
+                continue
+
+            prefix = run.text[:max(0, start_idx - r_start)]
+            suffix = run.text[max(0, end_idx - r_start):] if r_end > end_idx else ""
+
+            if not replaced:
+                run.text = prefix + new_text + suffix
+                replaced = True
+            else:
+                run.text = prefix + suffix
 
 
 def replace_placeholders_docx(doc: docx.Document, replacements: dict):
-    for p in doc.paragraphs:
-        replace_text_in_paragraph(p, replacements)
-    for table in doc.tables:
-        for row in table.rows:
-            for cell in row.cells:
-                for p in cell.paragraphs:
-                    replace_text_in_paragraph(p, replacements)
+    """Thay thế các nhãn ĐƠN (từ Master) trong body, bảng, header và footer."""
+    def process_paragraphs(paragraphs):
+        for p in paragraphs:
+            p_text = p.text
+            if "{{" not in p_text:
+                continue
+            for key, val in replacements.items():
+                placeholder = f"{{{{{key}}}}}"
+                if placeholder in p_text:
+                    replace_key_preserve_format(p, placeholder, str(val))
+                    p_text = p.text
+
+    def process_tables(tables):
+        for table in tables:
+            for row in table.rows:
+                for cell in row.cells:
+                    process_paragraphs(cell.paragraphs)
+                    if cell.tables:
+                        process_tables(cell.tables)
+
+    process_paragraphs(doc.paragraphs)
+    process_tables(doc.tables)
+
+    # Xử lý cả Header / Footer nếu biểu mẫu có đặt nhãn ở đó
+    for section in doc.sections:
+        process_paragraphs(section.header.paragraphs)
+        process_tables(section.header.tables)
+        process_paragraphs(section.footer.paragraphs)
+        process_tables(section.footer.tables)
 
 
-# Tự động tìm tất cả prefix dạng ds, ds1, ds2, ...
-def find_ds_prefixes(doc: docx.Document) -> set[str]:
-    pattern = re.compile(r"\{\{(ds\d*)\.[a-zA-Z0-9_]+\}\}")
-    prefixes = set()
-    for table in doc.tables:
-        for row in table.rows:
-            for cell in row.cells:
-                for match in pattern.findall(cell.text):
-                    prefixes.add(match)
-    return prefixes
-
-
-# Điền dữ liệu từ sheet Detail vào các bảng ds, ds1, ds2, ...
-def fill_ds_tables(doc: docx.Document, detail_rows_by_table: dict[str, list[dict]]):
-    prefixes = find_ds_prefixes(doc)
-    if not prefixes:
+# Duyệt TRỰC TIẾP theo tên TenBang lấy từ sheet Detail (giữ nguyên định dạng dòng mẫu)
+def fill_detail_tables(doc: docx.Document, detail_rows_by_table: dict[str, list[dict]]):
+    if not detail_rows_by_table:
         return
 
-    for prefix in prefixes:
-        rows_data = detail_rows_by_table.get(prefix, [])
-        pattern = re.compile(rf"\{{\{{{re.escape(prefix)}\.([a-zA-Z0-9_]+)\}}\}}")
+    for ten_bang, rows_data in detail_rows_by_table.items():
+        if not ten_bang or not rows_data:
+            continue
+
+        token_start = f"{{{{{ten_bang}."
+        pattern = re.compile(rf"\{{\{{{re.escape(ten_bang)}\.([a-zA-Z0-9_]+)\}}\}}")
 
         for table in doc.tables:
             template_row_idx = None
             for idx, row in enumerate(table.rows):
-                if any(f"{{{{{prefix}." in cell.text for cell in row.cells):
+                if any(token_start in cell.text for cell in row.cells):
                     template_row_idx = idx
                     break
 
@@ -185,26 +235,20 @@ def fill_ds_tables(doc: docx.Document, detail_rows_by_table: dict[str, list[dict
 
                 for cell in new_row.cells:
                     for p in cell.paragraphs:
-                        full_text = p.text
-                        matches = pattern.findall(full_text)
-                        if matches:
-                            for key in matches:
-                                val = item.get(key, item.get(f"{prefix}.{key}", ""))
-                                full_text = full_text.replace(f"{{{{{prefix}.{key}}}}}", str(val))
-                            text_runs = [
-                                r for r in p.runs
-                                if not r._element.xpath(".//w:drawing | .//w:pict")
-                            ]
-                            if text_runs:
-                                text_runs[0].text = full_text
-                                for r in text_runs[1:]:
-                                    r.text = ""
+                        p_text = p.text
+                        if token_start not in p_text:
+                            continue
+                        matches = pattern.findall(p_text)
+                        for key in matches:
+                            val = item.get(key, item.get(f"{ten_bang}.{key}", ""))
+                            replace_key_preserve_format(p, f"{{{{{ten_bang}.{key}}}}}", str(val))
 
-            # Xóa dòng mẫu {{ds*.xxx}}
+            # Xóa dòng mẫu {{TenBang.TenCot}} sau khi đã chèn xong dữ liệu
             table._tbl.remove(template_tr)
 
 
 def merge_docs_keep_media(docs: list[docx.Document]) -> bytes:
+    """Gộp nhiều file Word mà vẫn giữ nguyên 100% logo, hình ảnh, lề, header/footer."""
     if not docs:
         raise ValueError("Danh sách tài liệu rỗng")
     if len(docs) == 1:
@@ -228,7 +272,7 @@ def merge_docs_keep_media(docs: list[docx.Document]) -> bytes:
 def get_template_bytes(template_name: Optional[str] = None, custom_bytes: Optional[bytes] = None) -> bytes:
     if custom_bytes:
         return custom_bytes
-    filename = str(template_name).strip() if template_name and str(template_name).strip() else "template.docx"
+    filename = clean_str(template_name) if clean_str(template_name) else "template.docx"
     possible_paths = [
         Path(__file__).resolve().parent.parent / "templates" / filename,
         Path(__file__).resolve().parent.parent / filename,
@@ -329,24 +373,20 @@ def download_sample_template():
 def download_sample_excel():
     wb = openpyxl.Workbook()
 
-    # Sheet Master: CHỈ các giá trị đơn (không phải ds)
     ws_master = wb.active
     ws_master.title = "Master"
-    ws_master.append(["MaPhieu", "BieuMau", "TrangThai", "DauPhanCachPhanNghin", "TenFileXuat", "NgayLap", "NguoiDeNghi"])
-    ws_master.append(["DT_001", "dntt_daotao_template.docx", "Hiện", "VN", "DeNghi_DaoTao_01", "27/12/2026", "Nguyễn Cao Mẩn"])
+    ws_master.append([
+        "MaPhieu", "BieuMau", "TrangThai", "DauPhanCachPhanNghin", "TenFileXuat",
+        "HinhThuc", "TongSoTien", "SoTienBangChu", "SoTaiKhoan", "ChuTaiKhoan", "NganHangMoTaiKhoan"
+    ])
+    ws_master.append([
+        "TT_001", "dntt_noi_tinh_vnpt_pgd_template.docx", "Hiện", "VN", "DeNghi_TT_01",
+        "Chuyển khoản", 3000000, "Ba triệu đồng chẵn", "1234567890", "Viễn thông Cần Thơ", "BIDV CN ĐBSCL"
+    ])
 
-    # Sheet Detail: CHỈ các bảng lặp (ds, ds1, ds2, ...)
     ws_detail = wb.create_sheet(title="Detail")
-    ws_detail.append([
-        "MaPhieu", "TenBang", "stt", "macb", "ht", "gt", "ns", "cv", "email", "sdt",
-        "iddt", "tendt", "idlop", "tenlop", "hinhthucdt", "timedt",
-        "sovb", "ngayvb", "noidungvb"
-    ])
-    ws_detail.append([
-        "DT_001", "ds", 1, "12345", "Nguyễn Văn A", "Nam", "15/05/1990", "Chuyên viên",
-        "a@bidv.com.vn", "0909123456", "DT01", "Khóa đào tạo mẫu", "L01",
-        "Lớp 1", "Trực tuyến", "01/2027", "123/TB-BIDV", "20/12/2026", "Triệu tập học viên"
-    ])
+    ws_detail.append(["MaPhieu", "TenBang", "Stt", "NoiDung", "SoHD", "NgayHD", "SoTien"])
+    ws_detail.append(["TT_001", "NOI_TINH_VNPT_PGD", 1, "Thanh toán chi phí", "1222", "27/12/2026", 3000000])
 
     output_stream = io.BytesIO()
     wb.save(output_stream)
@@ -362,7 +402,7 @@ def download_sample_excel():
 async def upload_template_to_github(template_file: UploadFile = File(...)):
     if not GITHUB_TOKEN:
         raise HTTPException(status_code=500, detail="Chưa cấu hình GITHUB_TOKEN!")
-    filename = template_file.filename.strip()
+    filename = clean_str(template_file.filename)
     content_b64 = base64.b64encode(await template_file.read()).decode("utf-8")
     url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/templates/{filename}"
     headers = {"Authorization": f"Bearer {GITHUB_TOKEN}", "Accept": "application/vnd.github.v3+json"}
@@ -397,54 +437,53 @@ async def merge_files(
         sheet_names_lower = {s.lower(): s for s in wb.sheetnames}
 
         # ==========================================================
-        # TRƯỜNG HỢP 1: EXCEL 2 SHEET (MASTER: đơn | DETAIL: ds, ds1, ds2...)
+        # TRƯỜNG HỢP 1: EXCEL 2 SHEET (MASTER: giá trị đơn | DETAIL: tìm theo TenBang)
         # ==========================================================
         if "master" in sheet_names_lower and "detail" in sheet_names_lower:
             master_rows = sheet_to_dicts(wb[sheet_names_lower["master"]])
             detail_rows = sheet_to_dicts(wb[sheet_names_lower["detail"]])
 
-            # Gom Detail theo MaPhieu -> TenBang (ds, ds1, ds2, ...; mặc định "ds")
+            # Gom Detail theo MaPhieu -> TenBang
             detail_map: dict[str, dict[str, list[dict]]] = {}
             for d in detail_rows:
-                ma_phieu_key = str(d.get("MaPhieu", "") or "").strip()
-                ten_bang_key = str(d.get("TenBang", "") or "ds").strip()
-                if ma_phieu_key:
+                ma_phieu_key = clean_str(d.get("MaPhieu", ""))
+                ten_bang_key = clean_str(d.get("TenBang", ""))
+                if ma_phieu_key and ten_bang_key:
                     detail_map.setdefault(ma_phieu_key, {}).setdefault(ten_bang_key, []).append(d)
 
             valid_masters = [
                 m for m in master_rows
-                if str(m.get("TrangThai", "") or "").strip().lower() not in ["ẩn", "an", "bỏ qua", "bo qua", "ignore", "0", "false", "draft"]
+                if clean_str(m.get("TrangThai", "")).lower() not in ["ẩn", "an", "bỏ qua", "bo qua", "ignore", "0", "false", "draft"]
             ]
             if not valid_masters:
                 raise HTTPException(status_code=400, detail="Không có dòng Master hợp lệ để xử lý!")
 
             def build_doc(m_row: dict):
-                num_fmt = str(m_row.get("DauPhanCachPhanNghin", "VN") or "VN").strip().upper()
-                ma_phieu = str(m_row.get("MaPhieu", "") or "").strip()
+                num_fmt = clean_str(m_row.get("DauPhanCachPhanNghin", "VN")).upper() or "VN"
+                ma_phieu = clean_str(m_row.get("MaPhieu", ""))
 
-                # Chỉ lấy các giá trị ĐƠN (không phải ds / không chứa dấu '.') từ Master
                 m_replacements = {
                     k: format_cell_value(v, num_fmt)
                     for k, v in m_row.items()
-                    if "." not in str(k) and not re.match(r"^ds\d*$", str(k).strip(), re.IGNORECASE)
+                    if "." not in str(k)
                 }
 
-                # Lấy dữ liệu BẢNG LẶP (ds, ds1, ds2, ...) từ Detail
                 raw_tables = detail_map.get(ma_phieu, {})
                 formatted_tables: dict[str, list[dict]] = {}
                 for ten_bang, rows_list in raw_tables.items():
                     formatted_list = []
                     for d_idx, d_row in enumerate(rows_list, start=1):
                         d_item = {k: format_cell_value(v, num_fmt) for k, v in d_row.items()}
-                        if not d_item.get("stt"):
+                        if not d_item.get("Stt") and not d_item.get("stt"):
+                            d_item["Stt"] = str(d_idx)
                             d_item["stt"] = str(d_idx)
                         formatted_list.append(d_item)
                     formatted_tables[ten_bang] = formatted_list
 
-                template_bytes = get_template_bytes(str(m_row.get("BieuMau", "") or "").strip(), custom_template_bytes)
+                template_bytes = get_template_bytes(clean_str(m_row.get("BieuMau", "")), custom_template_bytes)
                 doc_obj = docx.Document(io.BytesIO(template_bytes))
-                replace_placeholders_docx(doc_obj, m_replacements)  # 1. Master (giá trị đơn)
-                fill_ds_tables(doc_obj, formatted_tables)           # 2. Detail (ds, ds1, ds2...)
+                replace_placeholders_docx(doc_obj, m_replacements)  # 1. Master (giữ nguyên định dạng)
+                fill_detail_tables(doc_obj, formatted_tables)       # 2. Detail (duyệt theo TenBang)
                 return doc_obj, m_replacements, ma_phieu
 
             if export_mode == "single_doc":
@@ -484,7 +523,7 @@ async def merge_files(
 
         valid_rows = [
             r for r in data_dicts
-            if str(r.get("TrangThai", "") or "").strip().lower() not in ["ẩn", "an", "bỏ qua", "bo qua", "ignore", "0", "false", "draft"]
+            if clean_str(r.get("TrangThai", "")).lower() not in ["ẩn", "an", "bỏ qua", "bo qua", "ignore", "0", "false", "draft"]
         ]
         if not valid_rows:
             raise HTTPException(status_code=400, detail="Không có dòng dữ liệu hợp lệ để xử lý!")
@@ -492,9 +531,9 @@ async def merge_files(
         if export_mode == "single_doc":
             built_docs = []
             for row_dict in valid_rows:
-                num_fmt = str(row_dict.get("DauPhanCachPhanNghin", "VN") or "VN").strip().upper()
+                num_fmt = clean_str(row_dict.get("DauPhanCachPhanNghin", "VN")).upper() or "VN"
                 replacements = {k: format_cell_value(v, num_fmt) for k, v in row_dict.items()}
-                doc_temp = docx.Document(io.BytesIO(get_template_bytes(str(row_dict.get("BieuMau", "") or "").strip(), custom_template_bytes)))
+                doc_temp = docx.Document(io.BytesIO(get_template_bytes(clean_str(row_dict.get("BieuMau", "")), custom_template_bytes)))
                 replace_placeholders_docx(doc_temp, replacements)
                 built_docs.append(doc_temp)
             return Response(
@@ -506,9 +545,9 @@ async def merge_files(
             zip_buffer = io.BytesIO()
             with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
                 for idx, row_dict in enumerate(valid_rows, start=1):
-                    num_fmt = str(row_dict.get("DauPhanCachPhanNghin", "VN") or "VN").strip().upper()
+                    num_fmt = clean_str(row_dict.get("DauPhanCachPhanNghin", "VN")).upper() or "VN"
                     replacements = {k: format_cell_value(v, num_fmt) for k, v in row_dict.items()}
-                    doc = docx.Document(io.BytesIO(get_template_bytes(str(row_dict.get("BieuMau", "") or "").strip(), custom_template_bytes)))
+                    doc = docx.Document(io.BytesIO(get_template_bytes(clean_str(row_dict.get("BieuMau", "")), custom_template_bytes)))
                     replace_placeholders_docx(doc, replacements)
                     out_filename = f"Document_{idx}.docx"
                     if filename_column and filename_column in replacements and replacements[filename_column]:
