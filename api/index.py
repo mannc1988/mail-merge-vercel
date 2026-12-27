@@ -2,7 +2,6 @@ import io
 import os
 import re
 import copy
-import uuid
 import mimetypes
 import base64
 import zipfile
@@ -35,22 +34,12 @@ TEMP_PREVIEW_DIR = Path("/tmp/preview_files")
 TEMP_PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
 
 
-# 📖 TỰ ĐỘNG TẠO VĂN BẢN HƯỚNG DẪN MẪU BẰNG SPIRE.DOC
 def create_user_guide_docx_bytes() -> bytes:
     doc = SpireDocument()
     sec = doc.AddSection()
-
-    p_title = sec.AddParagraph()
-    p_title.AppendText("HƯỚNG DẪN SỬ DỤNG HỆ THỐNG MAIL MERGE")
-
-    sec.AddParagraph().AppendText("1. Sheet Master: Lưu toàn bộ thông tin chung (không phải bảng), gồm MaPhieu, BieuMau, TrangThai, DauPhanCachPhanNghin, TenFileXuat.")
-    sec.AddParagraph().AppendText("2. Sheet Detail: Lưu dữ liệu cho các bảng lặp trong Word, gồm MaPhieu (khớp với Master) và TenBang (ds, ds1, ds2,...).")
-    sec.AddParagraph().AppendText("3. Trong file Word (.docx):")
-    sec.AddParagraph().AppendText("   - Nhãn đơn từ Master: {{Key}} (ví dụ: {{HoTen}}, {{NgayLap}}).")
-    sec.AddParagraph().AppendText("   - Bảng lặp từ Detail: {{ds.cot}}, {{ds1.cot}}, {{ds2.cot}}...")
-    sec.AddParagraph().AppendText("4. Cột TrangThai: Nhập 'Hiện' để trộn hoặc 'Ẩn' để bỏ qua.")
-    sec.AddParagraph().AppendText("5. Cột DauPhanCachPhanNghin: Điền 'VN' (10.000,00) hoặc 'US' (10,000.00).")
-
+    sec.AddParagraph().AppendText("HƯỚNG DẪN SỬ DỤNG HỆ THỐNG MAIL MERGE")
+    sec.AddParagraph().AppendText("1. Sheet Master: Lưu các giá trị ĐƠN (không phải ds), gồm MaPhieu, BieuMau, TrangThai, DauPhanCachPhanNghin, TenFileXuat và các trường {{Key}}.")
+    sec.AddParagraph().AppendText("2. Sheet Detail: Lưu các giá trị BẢNG LẶP (ds), gồm MaPhieu, TenBang (ds, ds1, ds2,...) và các cột {{ds.cot}}, {{ds1.cot}}, {{ds2.cot}}...")
     stream = io.BytesIO()
     doc.SaveToStream(stream, SpireFileFormat.Docx)
     doc.Close()
@@ -61,19 +50,9 @@ def create_user_guide_docx_bytes() -> bytes:
 def create_default_template_docx_bytes() -> bytes:
     doc = SpireDocument()
     section = doc.AddSection()
-
-    p_title = section.AddParagraph()
-    p_title.AppendText("GIẤY XÁC NHẬN / THÔNG BÁO")
-
-    p1 = section.AddParagraph()
-    p1.AppendText("Kính gửi ông/bà: {{HoTen}}")
-
-    p2 = section.AddParagraph()
-    p2.AppendText("Ngày sinh: {{NgaySinh}}\nChức vụ: {{ChucVu}}\nSố tiền thanh toán: {{SoTien}} VNĐ")
-
-    p3 = section.AddParagraph()
-    p3.AppendText("\nTrân trọng cảm ơn!")
-
+    section.AddParagraph().AppendText("GIẤY XÁC NHẬN / THÔNG BÁO")
+    section.AddParagraph().AppendText("Kính gửi ông/bà: {{HoTen}}")
+    section.AddParagraph().AppendText("Ngày sinh: {{NgaySinh}}\nChức vụ: {{ChucVu}}\nSố tiền: {{SoTien}} VNĐ")
     stream = io.BytesIO()
     doc.SaveToStream(stream, SpireFileFormat.Docx)
     doc.Close()
@@ -84,34 +63,29 @@ def create_default_template_docx_bytes() -> bytes:
 def format_cell_value(val: Any, num_format_type: str = "VN") -> str:
     if val is None:
         return ""
-
     if isinstance(val, (datetime, date)):
         return val.strftime("%d/%m/%Y")
 
     is_num = False
     num_val = None
-
     if isinstance(val, (int, float)):
         is_num = True
         num_val = val
     elif isinstance(val, str):
-        cleaned_str = val.strip()
-        temp_str = cleaned_str.replace(',', '.')
+        cleaned_str = val.strip().replace(',', '.')
         try:
-            num_val = float(temp_str) if '.' in temp_str else int(temp_str)
+            num_val = float(cleaned_str) if '.' in cleaned_str else int(cleaned_str)
             is_num = True
         except ValueError:
             is_num = False
 
     if is_num and num_val is not None:
         fmt_type = str(num_format_type).strip().upper()
-
         if isinstance(num_val, float):
             str_float = f"{num_val:.10f}".rstrip('0').rstrip('.')
             if '.' in str_float:
                 int_part, dec_part = str_float.split('.')
-                formatted_int = f"{int(int_part):,}"
-                formatted = f"{formatted_int}.{dec_part}"
+                formatted = f"{int(int_part):,}.{dec_part}"
             else:
                 formatted = f"{int(num_val):,}"
         else:
@@ -119,14 +93,12 @@ def format_cell_value(val: Any, num_format_type: str = "VN") -> str:
 
         if fmt_type in ["VN", ".", "VIETNAM", "VIỆT NAM"]:
             formatted = formatted.replace(",", "X").replace(".", ",").replace("X", ".")
-
         return formatted
 
     return str(val)
 
 
 def sheet_to_dicts(ws) -> list[dict]:
-    """Đọc dữ liệu từ 1 sheet Excel thành danh sách dictionary, bỏ qua dòng trống."""
     rows = list(ws.iter_rows(values_only=True))
     if not rows or len(rows) < 2:
         return []
@@ -139,7 +111,7 @@ def sheet_to_dicts(ws) -> list[dict]:
     return result
 
 
-# 🛠️ THAY THẾ PLACEHOLDER CHUẨN PYTHON-DOCX (BẢO VỆ LOGO/ẢNH & GIỮ ĐỊNH DẠNG)
+# Thay thế nhãn ĐƠN (từ Master) — bảo vệ logo/hình ảnh
 def replace_text_in_paragraph(paragraph, replacements: dict):
     full_text = paragraph.text
     has_replacement = False
@@ -163,7 +135,6 @@ def replace_text_in_paragraph(paragraph, replacements: dict):
 def replace_placeholders_docx(doc: docx.Document, replacements: dict):
     for p in doc.paragraphs:
         replace_text_in_paragraph(p, replacements)
-
     for table in doc.tables:
         for row in table.rows:
             for cell in row.cells:
@@ -171,9 +142,9 @@ def replace_placeholders_docx(doc: docx.Document, replacements: dict):
                     replace_text_in_paragraph(p, replacements)
 
 
-def find_table_prefixes(doc: docx.Document) -> set[str]:
-    """Tự động tìm tất cả prefix bảng lặp (ds, ds1, ds2, ...) trong Word."""
-    pattern = re.compile(r"\{\{([a-zA-Z0-9_]+)\.[a-zA-Z0-9_]+\}\}")
+# Tự động tìm tất cả prefix dạng ds, ds1, ds2, ...
+def find_ds_prefixes(doc: docx.Document) -> set[str]:
+    pattern = re.compile(r"\{\{(ds\d*)\.[a-zA-Z0-9_]+\}\}")
     prefixes = set()
     for table in doc.tables:
         for row in table.rows:
@@ -183,9 +154,9 @@ def find_table_prefixes(doc: docx.Document) -> set[str]:
     return prefixes
 
 
-def fill_multi_tables(doc: docx.Document, detail_rows_by_table: dict[str, list[dict]]):
-    """Nhân bản và điền dữ liệu cho TẤT CẢ các bảng lặp (ds, ds1, ds2, ...) trong Word."""
-    prefixes = find_table_prefixes(doc)
+# Điền dữ liệu từ sheet Detail vào các bảng ds, ds1, ds2, ...
+def fill_ds_tables(doc: docx.Document, detail_rows_by_table: dict[str, list[dict]]):
+    prefixes = find_ds_prefixes(doc)
     if not prefixes:
         return
 
@@ -229,15 +200,13 @@ def fill_multi_tables(doc: docx.Document, detail_rows_by_table: dict[str, list[d
                                 for r in text_runs[1:]:
                                     r.text = ""
 
-            # Xóa dòng mẫu {{prefix.xxx}} sau khi đã chèn hết dữ liệu
+            # Xóa dòng mẫu {{ds*.xxx}}
             table._tbl.remove(template_tr)
 
 
 def merge_docs_keep_media(docs: list[docx.Document]) -> bytes:
-    """Gộp nhiều file docx thành 1 file duy nhất mà KHÔNG làm mất logo/hình ảnh."""
     if not docs:
         raise ValueError("Danh sách tài liệu rỗng")
-
     if len(docs) == 1:
         output_stream = io.BytesIO()
         docs[0].save(output_stream)
@@ -259,9 +228,7 @@ def merge_docs_keep_media(docs: list[docx.Document]) -> bytes:
 def get_template_bytes(template_name: Optional[str] = None, custom_bytes: Optional[bytes] = None) -> bytes:
     if custom_bytes:
         return custom_bytes
-
     filename = str(template_name).strip() if template_name and str(template_name).strip() else "template.docx"
-
     possible_paths = [
         Path(__file__).resolve().parent.parent / "templates" / filename,
         Path(__file__).resolve().parent.parent / filename,
@@ -273,7 +240,6 @@ def get_template_bytes(template_name: Optional[str] = None, custom_bytes: Option
         if path.exists():
             with open(path, "rb") as f:
                 return f.read()
-
     return create_default_template_docx_bytes()
 
 
@@ -282,7 +248,6 @@ async def preview_spire_local(file: UploadFile = File(...)):
     try:
         ext = Path(file.filename).suffix.lower()
         file_bytes = await file.read()
-
         if ext in [".docx", ".doc"]:
             doc = SpireDocument()
             doc.LoadFromStream(io.BytesIO(file_bytes), SpireFileFormat.Docx)
@@ -291,7 +256,6 @@ async def preview_spire_local(file: UploadFile = File(...)):
             doc.Close()
             html_stream.seek(0)
             return HTMLResponse(content=html_stream.getvalue().decode('utf-8', errors='ignore'))
-
         elif ext in [".xlsx", ".xls"]:
             workbook = Workbook()
             workbook.LoadFromStream(io.BytesIO(file_bytes))
@@ -300,7 +264,6 @@ async def preview_spire_local(file: UploadFile = File(...)):
             workbook.Dispose()
             html_stream.seek(0)
             return HTMLResponse(content=html_stream.getvalue().decode('utf-8', errors='ignore'))
-
         mime_type = file.content_type or mimetypes.guess_type(file.filename)[0]
         return Response(content=file_bytes, media_type=mime_type or "application/octet-stream")
     except Exception as e:
@@ -309,11 +272,7 @@ async def preview_spire_local(file: UploadFile = File(...)):
 
 @app.get("/")
 def read_root():
-    possible_paths = [
-        Path(__file__).resolve().parent.parent / "index.html",
-        Path("index.html")
-    ]
-    for path in possible_paths:
+    for path in [Path(__file__).resolve().parent.parent / "index.html", Path("index.html")]:
         if path.exists():
             with open(path, "r", encoding="utf-8") as f:
                 return HTMLResponse(content=f.read())
@@ -327,16 +286,13 @@ def list_templates():
     if templates_dir.exists():
         for f in templates_dir.glob("*.*"):
             templates.add(f.name)
-
     root_dir = Path(__file__).resolve().parent.parent
     if root_dir.exists():
         for f in root_dir.glob("*.*"):
             if f.suffix.lower() in [".docx", ".pdf", ".xlsx", ".png", ".jpg", ".jpeg"]:
                 templates.add(f.name)
-
     if not templates:
         templates.add("template.docx")
-
     return {"templates": sorted(list(templates))}
 
 
@@ -353,9 +309,8 @@ def get_template_file(name: str):
 
 @app.get("/api/download-guide-file")
 def download_guide_file():
-    guide_bytes = create_user_guide_docx_bytes()
     return Response(
-        content=guide_bytes,
+        content=create_user_guide_docx_bytes(),
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         headers={"Content-Disposition": "attachment; filename=Huong_Dan_Su_Dung_Mail_Merge.docx"}
     )
@@ -363,45 +318,39 @@ def download_guide_file():
 
 @app.get("/api/download-sample/template")
 def download_sample_template():
-    template_bytes = get_template_bytes()
     return Response(
-        content=template_bytes,
+        content=get_template_bytes(),
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         headers={"Content-Disposition": "attachment; filename=Mau_Word_Template.docx"}
     )
 
 
-# 📊 API TẢI EXCEL MẪU 2 SHEET (MASTER & DETAIL HỖ TRỢ ds1, ds2,...)
 @app.get("/api/download-sample/excel")
 def download_sample_excel():
     wb = openpyxl.Workbook()
 
-    # Sheet Master: các thông tin KHÔNG phải bảng
+    # Sheet Master: CHỈ các giá trị đơn (không phải ds)
     ws_master = wb.active
     ws_master.title = "Master"
-    ws_master.append(["MaPhieu", "BieuMau", "TrangThai", "DauPhanCachPhanNghin", "TenFileXuat", "NgayLap"])
-    ws_master.append(["DT_001", "dntt_daotao_template.docx", "Hiện", "VN", "DeNghi_DaoTao_01", "27/12/2026"])
+    ws_master.append(["MaPhieu", "BieuMau", "TrangThai", "DauPhanCachPhanNghin", "TenFileXuat", "NgayLap", "NguoiDeNghi"])
+    ws_master.append(["DT_001", "dntt_daotao_template.docx", "Hiện", "VN", "DeNghi_DaoTao_01", "27/12/2026", "Nguyễn Cao Mẩn"])
 
-    # Sheet Detail: dữ liệu cho nhiều bảng lặp (ds1, ds2, ...)
+    # Sheet Detail: CHỈ các bảng lặp (ds, ds1, ds2, ...)
     ws_detail = wb.create_sheet(title="Detail")
     ws_detail.append([
         "MaPhieu", "TenBang", "stt", "macb", "ht", "gt", "ns", "cv", "email", "sdt",
         "iddt", "tendt", "idlop", "tenlop", "hinhthucdt", "timedt",
-        "sovb", "ngayvb", "noidungvb", "ten_chiphi", "sotien"
+        "sovb", "ngayvb", "noidungvb"
     ])
     ws_detail.append([
-        "DT_001", "ds1", 1, "12345", "Nguyễn Văn A", "Nam", "15/05/1990", "Chuyên viên",
+        "DT_001", "ds", 1, "12345", "Nguyễn Văn A", "Nam", "15/05/1990", "Chuyên viên",
         "a@bidv.com.vn", "0909123456", "DT01", "Khóa đào tạo mẫu", "L01",
-        "Lớp 1", "Trực tuyến", "01/2027", "123/TB-BIDV", "20/12/2026", "Triệu tập học viên", "", ""
-    ])
-    ws_detail.append([
-        "DT_001", "ds2", 1, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Vé máy bay", 3500000
+        "Lớp 1", "Trực tuyến", "01/2027", "123/TB-BIDV", "20/12/2026", "Triệu tập học viên"
     ])
 
     output_stream = io.BytesIO()
     wb.save(output_stream)
     output_stream.seek(0)
-
     return Response(
         content=output_stream.getvalue(),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -413,42 +362,23 @@ def download_sample_excel():
 async def upload_template_to_github(template_file: UploadFile = File(...)):
     if not GITHUB_TOKEN:
         raise HTTPException(status_code=500, detail="Chưa cấu hình GITHUB_TOKEN!")
-
     filename = template_file.filename.strip()
-    file_bytes = await template_file.read()
-    content_b64 = base64.b64encode(file_bytes).decode("utf-8")
-
-    github_file_path = f"templates/{filename}"
-    url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{github_file_path}"
-
-    headers = {
-        "Authorization": f"Bearer {GITHUB_TOKEN}",
-        "Accept": "application/vnd.github.v3+json"
-    }
-
+    content_b64 = base64.b64encode(await template_file.read()).decode("utf-8")
+    url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/templates/{filename}"
+    headers = {"Authorization": f"Bearer {GITHUB_TOKEN}", "Accept": "application/vnd.github.v3+json"}
     sha = None
     get_res = requests.get(url, headers=headers)
     if get_res.status_code == 200:
         sha = get_res.json().get("sha")
-
-    payload = {
-        "message": f"Upload new template {filename} via Web Interface",
-        "content": content_b64,
-        "branch": "main"
-    }
+    payload = {"message": f"Upload new template {filename}", "content": content_b64, "branch": "main"}
     if sha:
         payload["sha"] = sha
-
     put_res = requests.put(url, json=payload, headers=headers)
-
     if put_res.status_code in [200, 201]:
         return {"message": f"Đã lưu thành công biểu mẫu '{filename}' lên GitHub!", "filename": filename}
-    else:
-        err_msg = put_res.json().get("message", "Lỗi không xác định")
-        raise HTTPException(status_code=500, detail=f"Không thể lưu biểu mẫu lên GitHub: {err_msg}")
+    raise HTTPException(status_code=500, detail=f"Không thể lưu biểu mẫu lên GitHub: {put_res.json().get('message', 'Lỗi')}")
 
 
-# 🚀 TRỘN DỮ LIỆU MAIL MERGE (MASTER + DETAIL ĐA BẢNG ds, ds1, ds2,... & GIỮ LOGO)
 @app.post("/api/merge")
 @app.post("/merge")
 async def merge_files(
@@ -460,23 +390,20 @@ async def merge_files(
     if not data_file.filename.endswith(".xlsx"):
         raise HTTPException(status_code=400, detail="Tệp dữ liệu phải có định dạng .xlsx")
 
-    custom_template_bytes = None
-    if template_file and template_file.filename.endswith(".docx"):
-        custom_template_bytes = await template_file.read()
+    custom_template_bytes = await template_file.read() if (template_file and template_file.filename.endswith(".docx")) else None
 
     try:
-        data_bytes = await data_file.read()
-        wb = openpyxl.load_workbook(io.BytesIO(data_bytes), data_only=True)
+        wb = openpyxl.load_workbook(io.BytesIO(await data_file.read()), data_only=True)
         sheet_names_lower = {s.lower(): s for s in wb.sheetnames}
 
         # ==========================================================
-        # TRƯỜNG HỢP 1: EXCEL 2 SHEET (MASTER & DETAIL)
+        # TRƯỜNG HỢP 1: EXCEL 2 SHEET (MASTER: đơn | DETAIL: ds, ds1, ds2...)
         # ==========================================================
         if "master" in sheet_names_lower and "detail" in sheet_names_lower:
             master_rows = sheet_to_dicts(wb[sheet_names_lower["master"]])
             detail_rows = sheet_to_dicts(wb[sheet_names_lower["detail"]])
 
-            # Gom nhóm Detail theo MaPhieu -> TenBang (ds, ds1, ds2, ...; mặc định "ds" nếu bỏ trống)
+            # Gom Detail theo MaPhieu -> TenBang (ds, ds1, ds2, ...; mặc định "ds")
             detail_map: dict[str, dict[str, list[dict]]] = {}
             for d in detail_rows:
                 ma_phieu_key = str(d.get("MaPhieu", "") or "").strip()
@@ -484,22 +411,25 @@ async def merge_files(
                 if ma_phieu_key:
                     detail_map.setdefault(ma_phieu_key, {}).setdefault(ten_bang_key, []).append(d)
 
-            valid_masters = []
-            for m in master_rows:
-                status_val = str(m.get("TrangThai", "") or "").strip().lower()
-                if status_val in ["ẩn", "an", "bỏ qua", "bo qua", "ignore", "0", "false", "draft"]:
-                    continue
-                valid_masters.append(m)
-
+            valid_masters = [
+                m for m in master_rows
+                if str(m.get("TrangThai", "") or "").strip().lower() not in ["ẩn", "an", "bỏ qua", "bo qua", "ignore", "0", "false", "draft"]
+            ]
             if not valid_masters:
                 raise HTTPException(status_code=400, detail="Không có dòng Master hợp lệ để xử lý!")
 
-            def build_master_detail_doc(m_row: dict):
+            def build_doc(m_row: dict):
                 num_fmt = str(m_row.get("DauPhanCachPhanNghin", "VN") or "VN").strip().upper()
                 ma_phieu = str(m_row.get("MaPhieu", "") or "").strip()
 
-                m_replacements = {k: format_cell_value(v, num_fmt) for k, v in m_row.items()}
+                # Chỉ lấy các giá trị ĐƠN (không phải ds / không chứa dấu '.') từ Master
+                m_replacements = {
+                    k: format_cell_value(v, num_fmt)
+                    for k, v in m_row.items()
+                    if "." not in str(k) and not re.match(r"^ds\d*$", str(k).strip(), re.IGNORECASE)
+                }
 
+                # Lấy dữ liệu BẢNG LẶP (ds, ds1, ds2, ...) từ Detail
                 raw_tables = detail_map.get(ma_phieu, {})
                 formatted_tables: dict[str, list[dict]] = {}
                 for ten_bang, rows_list in raw_tables.items():
@@ -511,44 +441,33 @@ async def merge_files(
                         formatted_list.append(d_item)
                     formatted_tables[ten_bang] = formatted_list
 
-                template_name = str(m_row.get("BieuMau", "") or "").strip()
-                template_bytes = get_template_bytes(template_name, custom_template_bytes)
-
+                template_bytes = get_template_bytes(str(m_row.get("BieuMau", "") or "").strip(), custom_template_bytes)
                 doc_obj = docx.Document(io.BytesIO(template_bytes))
-                # 1. Điền thông tin đơn từ Master
-                replace_placeholders_docx(doc_obj, m_replacements)
-                # 2. Tự động nhân bản & điền tất cả bảng lặp ds, ds1, ds2,... từ Detail
-                fill_multi_tables(doc_obj, formatted_tables)
+                replace_placeholders_docx(doc_obj, m_replacements)  # 1. Master (giá trị đơn)
+                fill_ds_tables(doc_obj, formatted_tables)           # 2. Detail (ds, ds1, ds2...)
                 return doc_obj, m_replacements, ma_phieu
 
             if export_mode == "single_doc":
-                built_docs = [build_master_detail_doc(m_row)[0] for m_row in valid_masters]
-                merged_bytes = merge_docs_keep_media(built_docs)
+                built_docs = [build_doc(m)[0] for m in valid_masters]
                 return Response(
-                    content=merged_bytes,
+                    content=merge_docs_keep_media(built_docs),
                     media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     headers={"Content-Disposition": "attachment; filename=Mail_Merge_MasterDetail.docx"}
                 )
             else:
                 zip_buffer = io.BytesIO()
-                with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
+                with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
                     for idx, m_row in enumerate(valid_masters, start=1):
-                        doc_obj, m_replacements, ma_phieu = build_master_detail_doc(m_row)
-
+                        doc_obj, m_replacements, ma_phieu = build_doc(m_row)
                         out_filename = f"{ma_phieu or f'Document_{idx}'}.docx"
                         name_col = filename_column or "TenFileXuat"
                         if name_col in m_replacements and m_replacements[name_col]:
-                            safe_name = "".join(
-                                c for c in str(m_replacements[name_col]) if c.isalnum() or c in (" ", "_", "-")
-                            ).strip()
+                            safe_name = "".join(c for c in str(m_replacements[name_col]) if c.isalnum() or c in (" ", "_", "-")).strip()
                             if safe_name:
                                 out_filename = f"{safe_name}.docx"
-
-                        output_doc_stream = io.BytesIO()
-                        doc_obj.save(output_doc_stream)
-                        output_doc_stream.seek(0)
-                        zip_file.writestr(out_filename, output_doc_stream.getvalue())
-
+                        s = io.BytesIO()
+                        doc_obj.save(s)
+                        zf.writestr(out_filename, s.getvalue())
                 zip_buffer.seek(0)
                 return Response(
                     content=zip_buffer.getvalue(),
@@ -559,18 +478,14 @@ async def merge_files(
         # ==========================================================
         # TRƯỜNG HỢP 2: EXCEL 1 SHEET CŨ (TƯƠNG THÍCH NGƯỢC)
         # ==========================================================
-        sheet = wb.active
-        data_dicts = sheet_to_dicts(sheet)
+        data_dicts = sheet_to_dicts(wb.active)
         if not data_dicts:
             raise HTTPException(status_code=400, detail="File Excel không có dữ liệu!")
 
-        valid_rows = []
-        for row_dict in data_dicts:
-            status_val = str(row_dict.get("TrangThai", "") or "").strip().lower()
-            if status_val in ["ẩn", "an", "bỏ qua", "bo qua", "ignore", "0", "false", "draft"]:
-                continue
-            valid_rows.append(row_dict)
-
+        valid_rows = [
+            r for r in data_dicts
+            if str(r.get("TrangThai", "") or "").strip().lower() not in ["ẩn", "an", "bỏ qua", "bo qua", "ignore", "0", "false", "draft"]
+        ]
         if not valid_rows:
             raise HTTPException(status_code=400, detail="Không có dòng dữ liệu hợp lệ để xử lý!")
 
@@ -579,46 +494,30 @@ async def merge_files(
             for row_dict in valid_rows:
                 num_fmt = str(row_dict.get("DauPhanCachPhanNghin", "VN") or "VN").strip().upper()
                 replacements = {k: format_cell_value(v, num_fmt) for k, v in row_dict.items()}
-
-                template_name = str(row_dict.get("BieuMau", "") or "").strip()
-                template_bytes = get_template_bytes(template_name, custom_template_bytes)
-
-                doc_temp = docx.Document(io.BytesIO(template_bytes))
+                doc_temp = docx.Document(io.BytesIO(get_template_bytes(str(row_dict.get("BieuMau", "") or "").strip(), custom_template_bytes)))
                 replace_placeholders_docx(doc_temp, replacements)
                 built_docs.append(doc_temp)
-
-            merged_bytes = merge_docs_keep_media(built_docs)
             return Response(
-                content=merged_bytes,
+                content=merge_docs_keep_media(built_docs),
                 media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                 headers={"Content-Disposition": "attachment; filename=Mail_Merge_Merged.docx"}
             )
         else:
             zip_buffer = io.BytesIO()
-            with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
+            with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
                 for idx, row_dict in enumerate(valid_rows, start=1):
                     num_fmt = str(row_dict.get("DauPhanCachPhanNghin", "VN") or "VN").strip().upper()
                     replacements = {k: format_cell_value(v, num_fmt) for k, v in row_dict.items()}
-
-                    template_name = str(row_dict.get("BieuMau", "") or "").strip()
-                    template_bytes = get_template_bytes(template_name, custom_template_bytes)
-
-                    doc = docx.Document(io.BytesIO(template_bytes))
+                    doc = docx.Document(io.BytesIO(get_template_bytes(str(row_dict.get("BieuMau", "") or "").strip(), custom_template_bytes)))
                     replace_placeholders_docx(doc, replacements)
-
                     out_filename = f"Document_{idx}.docx"
                     if filename_column and filename_column in replacements and replacements[filename_column]:
-                        safe_name = "".join(
-                            c for c in str(replacements[filename_column]) if c.isalnum() or c in (" ", "_", "-")
-                        ).strip()
+                        safe_name = "".join(c for c in str(replacements[filename_column]) if c.isalnum() or c in (" ", "_", "-")).strip()
                         if safe_name:
                             out_filename = f"{safe_name}_{idx}.docx"
-
-                    output_doc_stream = io.BytesIO()
-                    doc.save(output_doc_stream)
-                    output_doc_stream.seek(0)
-                    zip_file.writestr(out_filename, output_doc_stream.getvalue())
-
+                    s = io.BytesIO()
+                    doc.save(s)
+                    zf.writestr(out_filename, s.getvalue())
             zip_buffer.seek(0)
             return Response(
                 content=zip_buffer.getvalue(),
