@@ -54,6 +54,17 @@
         .badge-special { font-size: 0.8rem; margin-right: 4px; }
         .help-icon { cursor: pointer; transition: transform 0.2s; }
         .help-icon:hover { transform: scale(1.2); }
+
+        /* Ô sửa Excel tạm trên trình duyệt */
+        td.editable-cell {
+            background-color: #fffbeb !important;
+            cursor: text;
+            outline: 1px dashed #f59e0b;
+        }
+        td.editable-cell:focus {
+            background-color: #fef3c7 !important;
+            outline: 2px solid #d97706;
+        }
         
         /* Container xem trước */
         #docPreviewContainer { 
@@ -270,7 +281,7 @@
                     </div>
                 </div>
 
-                <!-- Bảng Chọn Dòng Từ Excel (Hỗ trợ 2 sheet Master & Detail hoặc 1 sheet cũ) -->
+                <!-- Bảng Chọn Dòng Từ Excel & Sửa Tạm (Hỗ trợ 2 sheet Master & Detail hoặc 1 sheet cũ) -->
                 <div id="excelRowSelectorContainer" class="mb-4 p-3 border rounded bg-white shadow-sm d-none">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                         <div>
@@ -283,10 +294,19 @@
                         </div>
                         <div class="d-flex flex-wrap gap-2">
                             <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleAllCurrentTabRows(true)">
-                                <i class="fa-solid fa-check-double me-1"></i>Chọn tất cả (tab hiện tại)
+                                <i class="fa-solid fa-check-double me-1"></i>Chọn tất cả
                             </button>
                             <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleAllCurrentTabRows(false)">
-                                <i class="fa-regular fa-square me-1"></i>Bỏ chọn (tab hiện tại)
+                                <i class="fa-regular fa-square me-1"></i>Bỏ chọn
+                            </button>
+                            <button type="button" id="btnToggleEditExcel" class="btn btn-sm btn-outline-warning text-dark" onclick="toggleExcelEditMode()">
+                                <i class="fa-solid fa-pen-to-square me-1"></i>Sửa Excel tạm
+                            </button>
+                            <button type="button" id="btnAddExcelRow" class="btn btn-sm btn-outline-success d-none" onclick="addTempExcelRow()">
+                                <i class="fa-solid fa-plus me-1"></i>Thêm dòng
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-dark" onclick="downloadEditedExcel()">
+                                <i class="fa-solid fa-file-arrow-down me-1"></i>Tải Excel đã sửa
                             </button>
                             <button type="button" class="btn btn-sm btn-primary" onclick="serializeSessionToHDD()">
                                 <i class="fa-solid fa-floppy-disk me-1"></i>Lưu dữ liệu &amp; mẫu (.json)
@@ -423,6 +443,9 @@
         detail: { sheetName: 'Detail', headers: [], rows: [], selectedIndices: new Set() }
     };
 
+    // Trạng thái bật/tắt sửa Excel tạm trên trình duyệt
+    let isExcelEditMode = false;
+
     function getApiUrl(endpoint) {
         return window.location.hostname.includes('github.io') 
             ? `https://mail-merge-vercel.vercel.app${endpoint}` 
@@ -490,7 +513,7 @@
             },
             'merge': {
                 title: '💡 Quy Trình Trộn Dữ Liệu',
-                html: '1. Chọn file Excel dữ liệu (tự nhận diện 2 sheet <code>Master</code> & <code>Detail</code>).<br>2. Tích chọn các dòng cần trộn ở bảng bên dưới.<br>3. (Tùy chọn) Chọn file Word mẫu nếu không dùng mẫu lưu sẵn trên server.<br>4. Nhấn <b>Thực Hiện Trộn Dữ Liệu</b>.'
+                html: '1. Chọn file Excel dữ liệu (tự nhận diện 2 sheet <code>Master</code> & <code>Detail</code>).<br>2. Tích chọn (hoặc sửa tạm) các dòng cần trộn ở bảng bên dưới.<br>3. (Tùy chọn) Chọn file Word mẫu nếu không dùng mẫu lưu sẵn trên server.<br>4. Nhấn <b>Thực Hiện Trộn Dữ Liệu</b>.'
             }
         };
 
@@ -505,7 +528,7 @@
         }
     }
 
-    // ==================== ĐỌC 2 SHEET MASTER & DETAIL / CHỌN DÒNG / SERIALIZE HDD ====================
+    // ==================== ĐỌC 2 SHEET MASTER & DETAIL / SỬA TẠM / SERIALIZE HDD ====================
     function escapeHtml(value) {
         return String(value ?? '')
             .replace(/&/g, '&amp;')
@@ -555,7 +578,14 @@
         const thead = document.getElementById(theadId);
         const tbody = document.getElementById(tbodyId);
 
-        let headHtml = `<tr><th class="text-center" style="width:45px;"><input type="checkbox" id="${chkAllId}" class="form-check-input" onchange="toggleAllSheetRows('${type}', this.checked)"></th><th style="width:55px;">Dòng</th>`;
+        let headHtml = `<tr>
+            <th class="text-center" style="width:45px;">
+                <input type="checkbox" id="${chkAllId}" class="form-check-input" onchange="toggleAllSheetRows('${type}', this.checked)">
+            </th>
+            <th style="width:55px;">Dòng</th>`;
+        if (isExcelEditMode) {
+            headHtml += `<th class="text-center" style="width:50px;">Xóa</th>`;
+        }
         sheetObj.headers.forEach(h => {
             headHtml += `<th class="text-nowrap">${escapeHtml(h)}</th>`;
         });
@@ -569,12 +599,133 @@
             bodyHtml += `<tr data-row-idx="${idx}" data-search="${escapeHtml(searchStr)}">`;
             bodyHtml += `<td class="text-center"><input type="checkbox" class="form-check-input row-chk-${type}" data-idx="${idx}" ${isChecked ? 'checked' : ''} onchange="onSheetRowCheckChange('${type}', ${idx}, this.checked)"></td>`;
             bodyHtml += `<td class="text-muted small">${idx + 2}</td>`;
+            if (isExcelEditMode) {
+                bodyHtml += `<td class="text-center">
+                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="deleteTempExcelRow('${type}', ${idx})" title="Xóa dòng này">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </td>`;
+            }
             sheetObj.headers.forEach((_, colIdx) => {
-                bodyHtml += `<td class="text-nowrap">${escapeHtml(rowArr[colIdx] ?? '')}</td>`;
+                const val = rowArr[colIdx] ?? '';
+                if (isExcelEditMode) {
+                    bodyHtml += `<td class="text-nowrap editable-cell" contenteditable="true"
+                        data-type="${type}" data-row="${idx}" data-col="${colIdx}"
+                        onblur="commitTempCellEdit(this)">${escapeHtml(val)}</td>`;
+                } else {
+                    bodyHtml += `<td class="text-nowrap">${escapeHtml(val)}</td>`;
+                }
             });
             bodyHtml += '</tr>';
         });
         tbody.innerHTML = bodyHtml;
+    }
+
+    function commitTempCellEdit(td) {
+        const type = td.dataset.type;
+        const rIdx = Number(td.dataset.row);
+        const cIdx = Number(td.dataset.col);
+        const newVal = td.innerText.replace(/\r?\n/g, ' ').trim();
+
+        if (!loadedExcelState[type] || !loadedExcelState[type].rows[rIdx]) return;
+        loadedExcelState[type].rows[rIdx][cIdx] = newVal;
+
+        const tr = td.closest('tr');
+        if (tr) {
+            tr.dataset.search = loadedExcelState[type].rows[rIdx].map(c => String(c ?? '')).join(' ').toLowerCase();
+        }
+    }
+
+    function flushAllEditableExcelCells() {
+        document.querySelectorAll('td.editable-cell').forEach(td => commitTempCellEdit(td));
+    }
+
+    function toggleExcelEditMode() {
+        if (!loadedExcelState.master.headers.length) {
+            Swal.fire({
+                title: 'Chưa có dữ liệu Excel!',
+                text: 'Vui lòng tải file Excel (.xlsx) hoặc khôi phục từ .json trước.',
+                icon: 'warning',
+                confirmButtonColor: '#ffc107'
+            });
+            return;
+        }
+
+        if (isExcelEditMode) {
+            flushAllEditableExcelCells();
+        }
+
+        isExcelEditMode = !isExcelEditMode;
+
+        const btnToggle = document.getElementById('btnToggleEditExcel');
+        const btnAdd = document.getElementById('btnAddExcelRow');
+        if (isExcelEditMode) {
+            btnToggle.className = 'btn btn-sm btn-warning text-dark fw-bold';
+            btnToggle.innerHTML = '<i class="fa-solid fa-check me-1"></i>Xong sửa tạm';
+            btnAdd.classList.remove('d-none');
+        } else {
+            btnToggle.className = 'btn btn-sm btn-outline-warning text-dark';
+            btnToggle.innerHTML = '<i class="fa-solid fa-pen-to-square me-1"></i>Sửa Excel tạm';
+            btnAdd.classList.add('d-none');
+        }
+
+        renderExcelRowSelector();
+    }
+
+    function addTempExcelRow() {
+        const type = loadedExcelState.activeTab || 'master';
+        const sheetObj = loadedExcelState[type];
+        if (!sheetObj.headers.length) return;
+
+        flushAllEditableExcelCells();
+
+        const newRow = sheetObj.headers.map(() => '');
+        const newIdx = sheetObj.rows.length;
+        sheetObj.rows.push(newRow);
+        sheetObj.selectedIndices.add(newIdx);
+
+        renderExcelRowSelector();
+        const pane = document.getElementById(type === 'master' ? 'paneMasterTable' : 'paneDetailTable');
+        if (pane) pane.scrollTop = pane.scrollHeight;
+    }
+
+    function deleteTempExcelRow(type, idx) {
+        flushAllEditableExcelCells();
+        const sheetObj = loadedExcelState[type];
+        sheetObj.rows.splice(idx, 1);
+
+        const newSelected = new Set();
+        sheetObj.selectedIndices.forEach(oldIdx => {
+            if (oldIdx < idx) newSelected.add(oldIdx);
+            else if (oldIdx > idx) newSelected.add(oldIdx - 1);
+        });
+        sheetObj.selectedIndices = newSelected;
+
+        renderExcelRowSelector();
+    }
+
+    function downloadEditedExcel() {
+        if (!loadedExcelState.master.headers.length) {
+            Swal.fire({
+                title: 'Chưa có dữ liệu Excel!',
+                text: 'Vui lòng nạp file Excel trước khi tải về.',
+                icon: 'warning',
+                confirmButtonColor: '#ffc107'
+            });
+            return;
+        }
+        flushAllEditableExcelCells();
+
+        const blob = buildSelectedExcelBlob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const baseName = (loadedExcelState.fileName || 'data.xlsx').replace(/\.xlsx$/i, '');
+        a.download = `${baseName}_da_sua.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
     }
 
     function switchExcelTab(tab) {
@@ -622,7 +773,6 @@
         if (checked) sheetObj.selectedIndices.add(idx);
         else sheetObj.selectedIndices.delete(idx);
 
-        // Nếu tick/bỏ tick dòng ở Master -> tự đồng bộ các dòng Detail cùng MaPhieu
         if (type === 'master' && loadedExcelState.isMasterDetail) {
             const mKeyIdx = getMaPhieuColIndex(loadedExcelState.master.headers);
             const dKeyIdx = getMaPhieuColIndex(loadedExcelState.detail.headers);
@@ -654,7 +804,6 @@
             else loadedExcelState[type].selectedIndices.delete(idx);
         });
 
-        // Đồng bộ Detail khi chọn/bỏ chọn tất cả ở Master
         if (type === 'master' && loadedExcelState.isMasterDetail) {
             const mKeyIdx = getMaPhieuColIndex(loadedExcelState.master.headers);
             const dKeyIdx = getMaPhieuColIndex(loadedExcelState.detail.headers);
@@ -792,6 +941,8 @@
     }
 
     async function serializeSessionToHDD() {
+        flushAllEditableExcelCells();
+
         const mIndices = Array.from(loadedExcelState.master.selectedIndices).sort((a, b) => a - b);
         const dIndices = Array.from(loadedExcelState.detail.selectedIndices).sort((a, b) => a - b);
         const templateInput = document.getElementById('templateFile');
@@ -807,7 +958,13 @@
             return;
         }
 
-        Swal.fire({ title: 'Đang đóng gói dữ liệu...', text: 'Đang serialize Master, Detail và template...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
+        Swal.fire({
+            title: 'Đang đóng gói dữ liệu...',
+            text: 'Đang serialize Master, Detail và template...',
+            allowOutsideClick: false,
+            showConfirmButton: false,
+            didOpen: () => { Swal.showLoading(); }
+        });
 
         try {
             let templatePayload = null;
@@ -860,7 +1017,7 @@
             a.remove();
             URL.revokeObjectURL(url);
 
-                        Swal.hideLoading();
+            Swal.hideLoading();
             Swal.fire({
                 title: 'Đã Lưu Xuống HDD!',
                 text: `Đã lưu ${selectedMasterRows.length} dòng Master${loadedExcelState.isMasterDetail ? ', ' + selectedDetailRows.length + ' dòng Detail' : ''}${templatePayload ? ' và tệp mẫu ' + templatePayload.fileName : ''}.`,
@@ -870,7 +1027,14 @@
                 confirmButtonColor: '#198754'
             });
         } catch (err) {
-            Swal.fire({ title: 'Lỗi Lưu Phiên!', text: err.message, icon: 'error', confirmButtonColor: '#dc3545' });
+            Swal.hideLoading();
+            Swal.fire({
+                title: 'Lỗi Lưu Phiên!',
+                text: err.message,
+                icon: 'error',
+                showConfirmButton: true,
+                confirmButtonColor: '#dc3545'
+            });
         }
     }
 
@@ -921,7 +1085,6 @@
                         mCount = mRows.length;
                         dCount = dRows.length;
                     } else if (Array.isArray(payload.excel.headers)) {
-                        // Tương thích ngược file JSON v1.0 (1 sheet)
                         const rows = payload.excel.selectedRows || [];
                         loadedExcelState = {
                             fileName: payload.excel.fileName || 'restored_data.xlsx',
@@ -1123,7 +1286,7 @@
         const endpoint = isWord ? '/api/download-sample/template' : '/api/download-sample/excel';
         const filename = isWord ? 'Mau_Word_Template.docx' : 'Mau_Excel_Data.xlsx';
 
-        Swal.fire({ title: 'Đang tải tệp mẫu...', text: 'Vui lòng chờ trong giây lát.', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
+        Swal.fire({ title: 'Đang tải tệp mẫu...', text: 'Vui lòng chờ trong giây lát.', allowOutsideClick: false, showConfirmButton: false, didOpen: () => { Swal.showLoading(); } });
 
         try {
             const res = await fetch(getApiUrl(endpoint));
@@ -1137,9 +1300,11 @@
             a.click();
             a.remove();
 
+            Swal.hideLoading();
             Swal.fire({ title: 'Thành Công!', text: `Đã tải tệp ${isWord ? 'Word' : 'Excel'} mẫu thành công.`, icon: 'success', timer: 2000, showConfirmButton: false });
         } catch (err) {
-            Swal.fire({ title: 'Lỗi Tải Mẫu!', text: err.message, icon: 'error', confirmButtonColor: '#dc3545' });
+            Swal.hideLoading();
+            Swal.fire({ title: 'Lỗi Tải Mẫu!', text: err.message, icon: 'error', showConfirmButton: true, confirmButtonColor: '#dc3545' });
         }
     }
 
@@ -1154,7 +1319,7 @@
         const formData = new FormData();
         formData.append('template_file', fileInput.files[0]);
 
-        Swal.fire({ title: 'Đang tải biểu mẫu lên GitHub...', text: 'Vui lòng chờ trong giây lát', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
+        Swal.fire({ title: 'Đang tải biểu mẫu lên GitHub...', text: 'Vui lòng chờ trong giây lát', allowOutsideClick: false, showConfirmButton: false, didOpen: () => { Swal.showLoading(); } });
 
         try {
             const res = await fetch(getApiUrl('/api/upload-template'), { method: 'POST', body: formData });
@@ -1163,16 +1328,19 @@
             try { data = JSON.parse(textData); } catch(e) { throw new Error(textData || 'Lỗi server phản hồi!'); }
             if (!res.ok) throw new Error(data.detail || 'Lỗi tải tệp lên!');
 
-            Swal.fire({ title: 'Thành Công!', text: data.message, icon: 'success', confirmButtonColor: '#198754' });
+            Swal.hideLoading();
+            Swal.fire({ title: 'Thành Công!', text: data.message, icon: 'success', showConfirmButton: true, confirmButtonText: 'OK', confirmButtonColor: '#198754' });
             fileInput.value = '';
             loadTemplateList();
         } catch (err) {
-            Swal.fire({ title: 'Lỗi Tải Lên!', text: err.message, icon: 'error', confirmButtonColor: '#dc3545' });
+            Swal.hideLoading();
+            Swal.fire({ title: 'Lỗi Tải Lên!', text: err.message, icon: 'error', showConfirmButton: true, confirmButtonColor: '#dc3545' });
         }
     });
 
     document.getElementById('mergeForm').addEventListener('submit', async (e) => {
         e.preventDefault();
+        flushAllEditableExcelCells();
 
         const dataFileInput = document.getElementById('dataFile');
         const templateFileInput = document.getElementById('templateFile');
@@ -1207,7 +1375,7 @@
         }
         if (filenameColumn) formData.append('filename_column', filenameColumn);
 
-        Swal.fire({ title: 'Đang xử lý dữ liệu...', text: 'Vui lòng chờ trong giây lát.', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
+        Swal.fire({ title: 'Đang xử lý dữ liệu...', text: 'Vui lòng chờ trong giây lát.', allowOutsideClick: false, showConfirmButton: false, didOpen: () => { Swal.showLoading(); } });
         submitBtn.disabled = true;
 
         try {
@@ -1228,9 +1396,11 @@
             a.click();
             a.remove();
 
-            Swal.fire({ title: 'Thành Công!', text: 'Trộn biểu mẫu thành công!', icon: 'success', confirmButtonColor: '#198754' });
+            Swal.hideLoading();
+            Swal.fire({ title: 'Thành Công!', text: 'Trộn biểu mẫu thành công!', icon: 'success', showConfirmButton: true, confirmButtonText: 'OK', confirmButtonColor: '#198754' });
         } catch (err) {
-            Swal.fire({ title: 'Lỗi Xử Lý!', text: err.message, icon: 'error', confirmButtonColor: '#dc3545' });
+            Swal.hideLoading();
+            Swal.fire({ title: 'Lỗi Xử Lý!', text: err.message, icon: 'error', showConfirmButton: true, confirmButtonColor: '#dc3545' });
         } finally {
             submitBtn.disabled = false;
         }
