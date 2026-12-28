@@ -107,27 +107,57 @@
             padding: 16px;
             box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
         }
-        table.dataTable {
-            border-collapse: separate !important;
-            border-spacing: 0;
+
+        /* Khung bọc ngoài chung khi dùng scrollX: true (GẮN LIỀN HEADER & BODY, BỎ KHE HỞ) */
+        .dataTables_wrapper .dataTables_scroll {
+            border: 1px solid #dbe4ee;
             border-radius: 10px;
             overflow: hidden;
-            border: 1px solid #e2e8f0 !important;
+            background: #ffffff;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        }
+        .dataTables_wrapper .dataTables_scrollHead {
+            border: none !important;
+            background: #f1f5f9 !important;
+            border-bottom: 1px solid #cbd5e1 !important;
+        }
+        .dataTables_wrapper .dataTables_scrollHeadInner,
+        .dataTables_wrapper .dataTables_scrollHeadInner table {
+            margin-bottom: 0 !important;
+            border-bottom: none !important;
+        }
+        .dataTables_wrapper .dataTables_scrollBody {
+            border: none !important;
+            overflow-x: auto !important;
+            overflow-y: auto !important;
+        }
+
+        /* Bỏ bo góc & viền kép bên trong bảng con để không bị cắt 2 khúc */
+        table.dataTable {
+            margin: 0 !important;
+            border-collapse: collapse !important;
+            border-spacing: 0;
+            border-radius: 0 !important;
+            border: none !important;
+            width: 100% !important;
         }
         table.dataTable thead th {
             background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%) !important;
             color: #0f766e !important;
             font-weight: 700 !important;
-            font-size: 0.80rem;
+            font-size: 12.5px !important;
             text-transform: uppercase;
             letter-spacing: 0.3px;
-            padding: 12px 14px !important;
-            border-bottom: 2px solid #cbd5e1 !important;
+            padding: 10px 14px !important;
+            border-bottom: none !important;
             border-top: none !important;
             border-left: none !important;
             border-right: 1px solid #e2e8f0 !important;
-            vertical-align: middle;
-            white-space: nowrap;
+            vertical-align: middle !important;
+            white-space: nowrap !important;
+        }
+        table.dataTable thead th:last-child {
+            border-right: none !important;
         }
         table.dataTable tbody tr {
             background-color: #ffffff;
@@ -136,16 +166,34 @@
         table.dataTable tbody tr:nth-child(even) {
             background-color: #f8fafc;
         }
-        table.dataTable tbody tr:hover {
+        table.dataTable tbody tr:hover td {
             background-color: #ecfdf5 !important;
         }
         table.dataTable tbody td {
-            padding: 10px 14px !important;
-            vertical-align: middle;
-            font-size: 0.85rem;
-            color: #334155;
-            border-color: #f1f5f9 !important;
+            padding: 9px 14px !important;
+            vertical-align: middle !important;
+            font-size: 13px !important;
+            color: #334155 !important;
+            border-top: 1px solid #f1f5f9 !important;
+            border-right: 1px solid #f1f5f9 !important;
+            border-left: none !important;
+            white-space: nowrap;
         }
+        table.dataTable tbody td:last-child {
+            border-right: none !important;
+        }
+
+        /* Thu gọn và căn lại mũi tên sort của DataTables */
+        table.dataTable thead .sorting:before,
+        table.dataTable thead .sorting:after,
+        table.dataTable thead .sorting_asc:before,
+        table.dataTable thead .sorting_asc:after,
+        table.dataTable thead .sorting_desc:before,
+        table.dataTable thead .sorting_desc:after {
+            font-size: 10px !important;
+            opacity: 0.45 !important;
+        }
+
         td.editable-cell {
             background-color: #fffbeb !important;
             cursor: text;
