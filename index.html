@@ -265,7 +265,65 @@
                             <button type="button" class="btn btn-sm btn-outline-primary" onclick="previewSelectedFile('templateFile')">
                                 <i class="fa-solid fa-eye me-1"></i>Xem Trước Word Inline
                             </button>
+                            <div id="restoredTemplateInfo" class="small text-primary mt-2 d-none"></div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Bảng Chọn Dòng Từ Excel & Lưu/Khôi Phục HDD -->
+                <div id="excelRowSelectorContainer" class="mb-4 p-3 border rounded bg-white shadow-sm d-none">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <h6 class="fw-bold text-dark mb-0">
+                                <i class="fa-solid fa-list-check text-success me-2"></i>Chọn Dòng Dữ Liệu Từ Excel
+                                <span class="badge bg-success ms-1" id="selectedRowCountBadge">0 / 0 dòng</span>
+                            </h6>
+                            <small class="text-muted" id="excelSheetInfoText">Chỉ các dòng được tích chọn mới được trộn hoặc lưu xuống ổ cứng.</small>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleAllExcelRows(true)">
+                                <i class="fa-solid fa-check-double me-1"></i>Chọn tất cả
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleAllExcelRows(false)">
+                                <i class="fa-regular fa-square me-1"></i>Bỏ chọn
+                            </button>
+                            <button type="button" class="btn btn-sm btn-primary" onclick="serializeSessionToHDD()">
+                                <i class="fa-solid fa-floppy-disk me-1"></i>Lưu dữ liệu &amp; mẫu (.json)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-2 align-items-center">
+                        <div class="col-md-5">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-light"><i class="fa-solid fa-magnifying-glass"></i></span>
+                                <input type="text" id="excelRowSearchInput" class="form-control" placeholder="Tìm nhanh trong các dòng Excel..." oninput="filterExcelSelectorRows()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive" style="max-height: 320px; overflow-y: auto;">
+                        <table class="table table-sm table-bordered table-hover align-middle mb-0" id="excelRowSelectorTable">
+                            <thead class="table-light sticky-top" id="excelRowSelectorThead"></thead>
+                            <tbody id="excelRowSelectorTbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Thanh Lưu / Khôi Phục Phiên Làm Việc Xuống HDD -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 p-3 rounded border border-primary-subtle bg-primary-subtle bg-opacity-25">
+                    <div class="small text-dark">
+                        <i class="fa-solid fa-hard-drive text-primary me-1"></i>
+                        <strong>Lưu / Khôi phục phiên (HDD):</strong> Lưu dữ liệu các dòng đã chọn &amp; tệp Word mẫu ra 1 file <code>.json</code> để lần sau mở lại nguyên trạng.
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary bg-white" onclick="serializeSessionToHDD()">
+                            <i class="fa-solid fa-download me-1"></i>Lưu xuống HDD (.json)
+                        </button>
+                        <label for="restoreSessionFile" class="btn btn-sm btn-primary mb-0">
+                            <i class="fa-solid fa-upload me-1"></i>Khôi phục từ HDD (.json)
+                        </label>
+                        <input type="file" id="restoreSessionFile" accept=".json" class="d-none" onchange="restoreSessionFromHDD(event)">
                     </div>
                 </div>
 
@@ -331,6 +389,15 @@
 
 <script>
     const GITHUB_RAW_BASE = "https://raw.githubusercontent.com/mannc1988/mail-merge-vercel/main/";
+
+    // Trạng thái lưu trữ dữ liệu Excel đã nạp để chọn dòng & serialize/khôi phục HDD
+    let loadedExcelState = {
+        fileName: '',
+        sheetName: 'Sheet1',
+        headers: [],
+        rows: [], // Mỗi phần tử là 1 mảng giá trị tương ứng với headers
+        selectedIndices: new Set()
+    };
 
     function getApiUrl(endpoint) {
         return window.location.hostname.includes('github.io') 
@@ -398,7 +465,7 @@
             },
             'merge': {
                 title: '💡 Quy Trình Trộn Dữ Liệu',
-                html: '1. Chọn file Excel dữ liệu.<br>2. (Tùy chọn) Chọn file Word mẫu nếu không dùng mẫu lưu sẵn trên server.<br>3. Nhấn <b>Thực Hiện Trộn Dữ Liệu</b>, kết quả sẽ tự động tải về máy sau vài giây.'
+                html: '1. Chọn file Excel dữ liệu.<br>2. (Tùy chọn) Tích chọn các dòng cần trộn trong bảng hiện ra.<br>3. (Tùy chọn) Chọn file Word mẫu nếu không dùng mẫu lưu sẵn trên server.<br>4. Nhấn <b>Thực Hiện Trộn Dữ Liệu</b>, kết quả sẽ tự động tải về máy sau vài giây.'
             }
         };
 
@@ -412,6 +479,348 @@
             });
         }
     }
+
+    // ==================== CHỌN DÒNG TỪ EXCEL & SERIALIZE / KHÔI PHỤC HDD ====================
+    function escapeHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function updateSelectedRowCountBadge() {
+        const total = loadedExcelState.rows.length;
+        const selected = loadedExcelState.selectedIndices.size;
+        const badge = document.getElementById('selectedRowCountBadge');
+        if (badge) {
+            badge.textContent = `${selected} / ${total} dòng`;
+            badge.className = selected > 0 ? 'badge bg-success ms-1' : 'badge bg-secondary ms-1';
+        }
+        const checkAll = document.getElementById('chkSelectAllExcelRows');
+        if (checkAll) {
+            checkAll.checked = total > 0 && selected === total;
+            checkAll.indeterminate = selected > 0 && selected < total;
+        }
+    }
+
+    function renderExcelRowSelector() {
+        const container = document.getElementById('excelRowSelectorContainer');
+        const thead = document.getElementById('excelRowSelectorThead');
+        const tbody = document.getElementById('excelRowSelectorTbody');
+        const infoText = document.getElementById('excelSheetInfoText');
+
+        if (!loadedExcelState.headers.length) {
+            container.classList.add('d-none');
+            return;
+        }
+
+        container.classList.remove('d-none');
+        infoText.textContent = `Tệp: ${loadedExcelState.fileName} | Sheet: ${loadedExcelState.sheetName} (${loadedExcelState.rows.length} dòng dữ liệu). Chỉ các dòng được chọn mới được trộn hoặc lưu xuống HDD.`;
+
+        let headHtml = '<tr><th class="text-center" style="width: 45px;"><input type="checkbox" id="chkSelectAllExcelRows" class="form-check-input" onchange="toggleAllExcelRows(this.checked)"></th><th style="width: 55px;">Dòng</th>';
+        loadedExcelState.headers.forEach(h => {
+            headHtml += `<th class="text-nowrap">${escapeHtml(h)}</th>`;
+        });
+        headHtml += '</tr>';
+        thead.innerHTML = headHtml;
+
+        let bodyHtml = '';
+        loadedExcelState.rows.forEach((rowArr, idx) => {
+            const isChecked = loadedExcelState.selectedIndices.has(idx);
+            const searchStr = rowArr.map(c => String(c ?? '')).join(' ').toLowerCase();
+            bodyHtml += `<tr data-row-idx="${idx}" data-search="${escapeHtml(searchStr)}">`;
+            bodyHtml += `<td class="text-center"><input type="checkbox" class="form-check-input excel-row-chk" data-idx="${idx}" ${isChecked ? 'checked' : ''} onchange="onExcelRowCheckChange(${idx}, this.checked)"></td>`;
+            bodyHtml += `<td class="text-muted small">${idx + 2}</td>`;
+            loadedExcelState.headers.forEach((_, colIdx) => {
+                bodyHtml += `<td class="text-nowrap">${escapeHtml(rowArr[colIdx] ?? '')}</td>`;
+            });
+            bodyHtml += '</tr>';
+        });
+        tbody.innerHTML = bodyHtml;
+
+        document.getElementById('excelRowSearchInput').value = '';
+        updateSelectedRowCountBadge();
+    }
+
+    function onExcelRowCheckChange(idx, checked) {
+        if (checked) {
+            loadedExcelState.selectedIndices.add(idx);
+        } else {
+            loadedExcelState.selectedIndices.delete(idx);
+        }
+        updateSelectedRowCountBadge();
+    }
+
+    function toggleAllExcelRows(checked) {
+        const visibleRows = document.querySelectorAll('#excelRowSelectorTbody tr:not(.d-none)');
+        visibleRows.forEach(tr => {
+            const idx = Number(tr.dataset.rowIdx);
+            const chk = tr.querySelector('.excel-row-chk');
+            if (chk) chk.checked = checked;
+            if (checked) loadedExcelState.selectedIndices.add(idx);
+            else loadedExcelState.selectedIndices.delete(idx);
+        });
+        updateSelectedRowCountBadge();
+    }
+
+    function filterExcelSelectorRows() {
+        const keyword = document.getElementById('excelRowSearchInput').value.trim().toLowerCase();
+        document.querySelectorAll('#excelRowSelectorTbody tr').forEach(tr => {
+            const hay = tr.dataset.search || '';
+            if (!keyword || hay.includes(keyword)) {
+                tr.classList.remove('d-none');
+            } else {
+                tr.classList.add('d-none');
+            }
+        });
+    }
+
+    function parseExcelFileForSelector(file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+                const firstSheetName = workbook.SheetNames[0];
+                const sheet = workbook.Sheets[firstSheetName];
+                const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+                if (!aoa || aoa.length < 1) {
+                    loadedExcelState = { fileName: file.name, sheetName: firstSheetName, headers: [], rows: [], selectedIndices: new Set() };
+                    renderExcelRowSelector();
+                    return;
+                }
+
+                const headers = aoa[0].map((h, i) => String(h ?? '').trim() || `Col_${i + 1}`);
+                const dataRows = aoa.slice(1).filter(r => Array.isArray(r) && r.some(cell => String(cell ?? '').trim() !== ''));
+
+                loadedExcelState = {
+                    fileName: file.name,
+                    sheetName: firstSheetName,
+                    headers: headers,
+                    rows: dataRows,
+                    selectedIndices: new Set(dataRows.map((_, i) => i))
+                };
+                renderExcelRowSelector();
+            } catch (err) {
+                Swal.fire({
+                    title: 'Lỗi Đọc File Excel!',
+                    text: err.message,
+                    icon: 'error',
+                    confirmButtonColor: '#dc3545'
+                });
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    document.getElementById('dataFile').addEventListener('change', function(e) {
+        if (e.target.files && e.target.files[0]) {
+            parseExcelFileForSelector(e.target.files[0]);
+        } else {
+            loadedExcelState = { fileName: '', sheetName: 'Sheet1', headers: [], rows: [], selectedIndices: new Set() };
+            renderExcelRowSelector();
+        }
+    });
+
+    function buildSelectedExcelBlob() {
+        const sortedIndices = Array.from(loadedExcelState.selectedIndices).sort((a, b) => a - b);
+        const selectedRows = sortedIndices.map(i => loadedExcelState.rows[i]);
+        const aoa = [loadedExcelState.headers, ...selectedRows];
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        XLSX.utils.book_append_sheet(wb, ws, loadedExcelState.sheetName || 'Sheet1');
+        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        return new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    }
+
+    function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+                const res = String(reader.result || '');
+                resolve(res.includes(',') ? res.split(',')[1] : res);
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function base64ToBlob(base64, mimeType) {
+        const byteCharacters = atob(base64);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+            byteNumbers[i] = byteCharacters.charCodeAt(i);
+        }
+        return new Blob([new Uint8Array(byteNumbers)], { type: mimeType });
+    }
+
+    async function serializeSessionToHDD() {
+        const selectedIndices = Array.from(loadedExcelState.selectedIndices).sort((a, b) => a - b);
+        const templateInput = document.getElementById('templateFile');
+        const hasTemplate = templateInput.files && templateInput.files[0];
+
+        if (selectedIndices.length === 0 && !hasTemplate) {
+            Swal.fire({
+                title: 'Chưa Có Dữ Liệu Để Lưu!',
+                text: 'Vui lòng chọn ít nhất 1 dòng Excel hoặc 1 tệp Word mẫu (.docx) trước khi lưu xuống HDD.',
+                icon: 'warning',
+                confirmButtonColor: '#ffc107'
+            });
+            return;
+        }
+
+        Swal.fire({
+            title: 'Đang đóng gói dữ liệu...',
+            text: 'Đang serialize các dòng đã chọn và template...',
+            allowOutsideClick: false,
+            didOpen: () => { Swal.showLoading(); }
+        });
+
+        try {
+            let templatePayload = null;
+            if (hasTemplate) {
+                const tFile = templateInput.files[0];
+                const base64 = await fileToBase64(tFile);
+                templatePayload = {
+                    fileName: tFile.name,
+                    mimeType: tFile.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    base64: base64
+                };
+            }
+
+            const selectedRows = selectedIndices.map(i => loadedExcelState.rows[i]);
+            const payload = {
+                version: '1.0',
+                savedAt: new Date().toISOString(),
+                config: {
+                    filenameColumn: document.getElementById('filenameColumn').value.trim(),
+                    exportMode: document.getElementById('exportMode').value
+                },
+                excel: {
+                    fileName: loadedExcelState.fileName || 'data.xlsx',
+                    sheetName: loadedExcelState.sheetName || 'Sheet1',
+                    headers: loadedExcelState.headers,
+                    selectedRows: selectedRows
+                },
+                template: templatePayload
+            };
+
+            const jsonStr = JSON.stringify(payload, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
+            a.href = url;
+            a.download = `MailMerge_Session_${stamp}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+
+            Swal.fire({
+                title: 'Đã Lưu Xuống HDD!',
+                text: `Đã lưu ${selectedRows.length} dòng Excel${templatePayload ? ' và tệp mẫu ' + templatePayload.fileName : ''}.`,
+                icon: 'success',
+                confirmButtonColor: '#198754'
+            });
+        } catch (err) {
+            Swal.fire({
+                title: 'Lỗi Lưu Phiên!',
+                text: err.message,
+                icon: 'error',
+                confirmButtonColor: '#dc3545'
+            });
+        }
+    }
+
+    function restoreSessionFromHDD(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const payload = JSON.parse(e.target.result);
+                if (!payload || (!payload.excel && !payload.template)) {
+                    throw new Error('Tệp JSON không đúng định dạng phiên Mail Merge.');
+                }
+
+                // 1. Khôi phục cấu hình
+                if (payload.config) {
+                    if (payload.config.filenameColumn !== undefined) {
+                        document.getElementById('filenameColumn').value = payload.config.filenameColumn;
+                    }
+                    if (payload.config.exportMode) {
+                        document.getElementById('exportMode').value = payload.config.exportMode;
+                    }
+                }
+
+                // 2. Khôi phục dữ liệu Excel & gán ngược lại vào input #dataFile
+                let restoredRowCount = 0;
+                if (payload.excel && Array.isArray(payload.excel.headers) && Array.isArray(payload.excel.selectedRows)) {
+                    loadedExcelState = {
+                        fileName: payload.excel.fileName || 'restored_data.xlsx',
+                        sheetName: payload.excel.sheetName || 'Sheet1',
+                        headers: payload.excel.headers,
+                        rows: payload.excel.selectedRows,
+                        selectedIndices: new Set(payload.excel.selectedRows.map((_, i) => i))
+                    };
+                    restoredRowCount = payload.excel.selectedRows.length;
+                    renderExcelRowSelector();
+
+                    const xlsxBlob = buildSelectedExcelBlob();
+                    const restoredExcelFile = new File([xlsxBlob], loadedExcelState.fileName, {
+                        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                    });
+                    const dtExcel = new DataTransfer();
+                    dtExcel.items.add(restoredExcelFile);
+                    document.getElementById('dataFile').files = dtExcel.files;
+                }
+
+                // 3. Khôi phục tệp Word mẫu & gán ngược lại vào input #templateFile
+                const restoredInfo = document.getElementById('restoredTemplateInfo');
+                if (payload.template && payload.template.base64) {
+                    const tplBlob = base64ToBlob(
+                        payload.template.base64,
+                        payload.template.mimeType || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                    );
+                    const restoredTplFile = new File([tplBlob], payload.template.fileName || 'template.docx', {
+                        type: payload.template.mimeType || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                    });
+                    const dtTpl = new DataTransfer();
+                    dtTpl.items.add(restoredTplFile);
+                    document.getElementById('templateFile').files = dtTpl.files;
+
+                    if (restoredInfo) {
+                        restoredInfo.innerHTML = `<i class="fa-solid fa-circle-check me-1"></i>Đã khôi phục mẫu: <b>${escapeHtml(restoredTplFile.name)}</b>`;
+                        restoredInfo.classList.remove('d-none');
+                    }
+                } else if (restoredInfo) {
+                    restoredInfo.classList.add('d-none');
+                }
+
+                Swal.fire({
+                    title: 'Khôi Phục Thành Công!',
+                    text: `Đã khôi phục ${restoredRowCount} dòng Excel${payload.template ? ' và tệp mẫu ' + payload.template.fileName : ''}.`,
+                    icon: 'success',
+                    confirmButtonColor: '#198754'
+                });
+            } catch (err) {
+                Swal.fire({
+                    title: 'Lỗi Khôi Phục!',
+                    text: err.message,
+                    icon: 'error',
+                    confirmButtonColor: '#dc3545'
+                });
+            } finally {
+                event.target.value = '';
+            }
+        };
+        reader.readAsText(file, 'utf-8');
+    }
+    // =========================================================================================
 
     async function loadTemplateList() {
         const tbody = document.getElementById('templateListTableBody');
@@ -699,8 +1108,28 @@
             return;
         }
 
+        if (loadedExcelState.rows.length > 0 && loadedExcelState.selectedIndices.size === 0) {
+            Swal.fire({
+                title: 'Chưa Chọn Dòng Dữ Liệu!',
+                text: 'Vui lòng tích chọn ít nhất 1 dòng trong bảng chọn dòng Excel.',
+                icon: 'warning',
+                confirmButtonColor: '#ffc107'
+            });
+            return;
+        }
+
         const formData = new FormData();
-        formData.append('data_file', dataFileInput.files[0]);
+        // Nếu người dùng đã tải Excel và chọn dòng -> gửi file Excel chỉ gồm các dòng đã chọn
+        if (loadedExcelState.headers.length > 0 && loadedExcelState.rows.length > 0) {
+            const filteredExcelBlob = buildSelectedExcelBlob();
+            const filteredFile = new File([filteredExcelBlob], loadedExcelState.fileName || dataFileInput.files[0].name, {
+                type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            });
+            formData.append('data_file', filteredFile);
+        } else {
+            formData.append('data_file', dataFileInput.files[0]);
+        }
+
         formData.append('export_mode', exportMode);
         if (templateFileInput.files && templateFileInput.files[0]) {
             formData.append('template_file', templateFileInput.files[0]);
