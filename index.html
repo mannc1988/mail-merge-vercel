@@ -98,17 +98,53 @@
             border-top: 3px solid #10b981;
             background-color: #fff;
         }
+
+        /* ==================== DATATABLES THEME SÁNG ĐẸP & HIỆN ĐẠI ==================== */
+        .dt-card-container {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 16px;
+            box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+        }
+        table.dataTable {
+            border-collapse: separate !important;
+            border-spacing: 0;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0 !important;
+        }
         table.dataTable thead th {
-            background-color: #0f766e !important;
-            color: #ffffff !important;
+            background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%) !important;
+            color: #0f766e !important;
+            font-weight: 700 !important;
+            font-size: 0.80rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            padding: 12px 14px !important;
+            border-bottom: 2px solid #cbd5e1 !important;
+            border-top: none !important;
+            border-left: none !important;
+            border-right: 1px solid #e2e8f0 !important;
             vertical-align: middle;
             white-space: nowrap;
-            font-size: 0.82rem;
-            border-color: #115e59 !important;
+        }
+        table.dataTable tbody tr {
+            background-color: #ffffff;
+            transition: background-color 0.15s ease;
+        }
+        table.dataTable tbody tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+        table.dataTable tbody tr:hover {
+            background-color: #ecfdf5 !important;
         }
         table.dataTable tbody td {
+            padding: 10px 14px !important;
             vertical-align: middle;
-            font-size: 0.84rem;
+            font-size: 0.85rem;
+            color: #334155;
+            border-color: #f1f5f9 !important;
         }
         td.editable-cell {
             background-color: #fffbeb !important;
@@ -123,13 +159,68 @@
             outline-offset: -2px;
         }
         .dataTables_wrapper .dataTables_filter input {
-            border-radius: 8px;
+            border-radius: 999px;
             border: 1px solid #cbd5e1;
-            padding: 4px 10px;
+            padding: 6px 14px;
+            background: #f8fafc;
+            transition: all 0.2s;
+        }
+        .dataTables_wrapper .dataTables_filter input:focus {
+            background: #ffffff;
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+            outline: none;
         }
         .dataTables_wrapper .dataTables_length select {
             border-radius: 8px;
             border: 1px solid #cbd5e1;
+            padding: 4px 10px;
+            background: #f8fafc;
+        }
+        .dataTables_wrapper .page-item.active .page-link {
+            background-color: #059669;
+            border-color: #059669;
+            color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(5, 150, 105, 0.3);
+        }
+        .dataTables_wrapper .page-link {
+            border-radius: 8px;
+            margin: 0 2px;
+            color: #0f766e;
+            border-color: #e2e8f0;
+        }
+        .dataTables_wrapper .page-link:hover {
+            background-color: #ecfdf5;
+            border-color: #10b981;
+            color: #047857;
+        }
+        .dataTables_processing {
+            background: rgba(255, 255, 255, 0.94) !important;
+            border: 1px solid #10b981 !important;
+            border-radius: 12px !important;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12) !important;
+            color: #059669 !important;
+            font-weight: 600 !important;
+        }
+        .attachment-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #1e293b;
+            border-radius: 999px;
+            padding: 3px 10px;
+            font-size: 0.76rem;
+            margin: 2px;
+            text-decoration: none;
+            transition: all 0.15s;
+        }
+        .attachment-pill:hover {
+            background: #e0f2fe;
+            border-color: #38bdf8;
+            color: #0369a1;
         }
 
         /* Container xem trước */
@@ -179,7 +270,7 @@
                 <i class="fa-solid fa-file-excel me-2"></i>Trộn Biểu Mẫu Word &amp; Excel
             </h2>
             <p class="mb-2 opacity-90 small">
-                Hỗ trợ 2 sheet <strong>Master / Detail</strong>, chỉnh sửa trực tiếp bằng <strong>DataTables</strong> &amp; lưu kho nhị phân <strong>.bin</strong> (IndexedDB)
+                Hỗ trợ 2 sheet <strong>Master / Detail</strong>, chỉnh sửa trực tiếp bằng <strong>DataTables</strong> &amp; lưu kho nhị phân <strong>.bin</strong> (IndexedDB / Server-Side)
             </p>
             <div class="d-flex flex-wrap gap-2">
                 <span class="badge bg-light text-dark badge-special"><i class="fa-solid fa-file-word text-primary me-1"></i>BieuMau</span>
@@ -380,7 +471,7 @@
                             <button type="button" class="btn btn-sm btn-outline-dark" onclick="downloadEditedExcel()" title="Tải về file Excel (.xlsx) gồm các dòng đã chọn và nội dung vừa sửa">
                                 <i class="fa-solid fa-file-arrow-down me-1"></i>Tải Excel đã sửa
                             </button>
-                            <button type="button" class="btn btn-sm btn-dark" onclick="saveCurrentBinToStore()" title="Lưu phiên hiện tại vào Kho quản lý file .bin (IndexedDB)">
+                            <button type="button" class="btn btn-sm btn-success" onclick="openSaveBinModal()" title="Lưu phiên hiện tại kèm loại giao dịch, mô tả &amp; file đính kèm vào Kho .bin">
                                 <i class="fa-solid fa-database me-1"></i>Lưu vào kho (.bin)
                             </button>
                             <button type="button" class="btn btn-sm btn-primary" onclick="serializeSessionToHDD()" title="Lưu các dòng Master/Detail đã chọn và tệp Word mẫu ra file .json">
@@ -405,7 +496,7 @@
 
                     <!-- Pane Master DataTable -->
                     <div id="paneMasterTable">
-                        <table id="dtMasterTable" class="table table-sm table-bordered table-hover align-middle w-100">
+                        <table id="dtMasterTable" class="table table-sm table-hover align-middle w-100">
                             <thead></thead>
                             <tbody></tbody>
                         </table>
@@ -413,7 +504,7 @@
 
                     <!-- Pane Detail DataTable -->
                     <div id="paneDetailTable" class="d-none">
-                        <table id="dtDetailTable" class="table table-sm table-bordered table-hover align-middle w-100">
+                        <table id="dtDetailTable" class="table table-sm table-hover align-middle w-100">
                             <thead></thead>
                             <tbody></tbody>
                         </table>
@@ -475,28 +566,31 @@
         </div>
     </div>
 
-    <!-- SECTION 5: KHO QUẢN LÝ FILE DATA (.bin) DÙNG DATATABLES -->
-    <div class="session-card mb-4 border-start border-4 border-dark">
-        <div class="session-header bg-light" onclick="toggleSession('sec-bin-store')">
+    <!-- SECTION 5: KHO QUẢN LÝ FILE DATA (.bin) - DATATABLES SERVER-SIDE READY -->
+    <div class="session-card mb-4 border-start border-4 border-success">
+        <div class="session-header bg-white" onclick="toggleSession('sec-bin-store')">
             <div class="d-flex align-items-center gap-2">
-                <i class="fa-solid fa-database text-dark fs-5"></i>
+                <i class="fa-solid fa-database text-success fs-5"></i>
                 <h6 class="fw-bold mb-0 text-dark">
                     5. Kho Quản Lý Dữ Liệu Đã Lưu (.bin)
                     <i class="fa-solid fa-circle-question text-info help-icon ms-1"
                        onclick="event.stopPropagation(); showHelp('bin_store')"
                        title="Hướng dẫn kho quản lý file .bin"></i>
                 </h6>
+                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill ms-1" id="binModeBadge">
+                    <i class="fa-solid fa-server me-1"></i>Server-Side (IndexedDB)
+                </span>
             </div>
             <div class="d-flex align-items-center flex-wrap gap-2">
-                <button type="button" class="btn btn-sm btn-dark rounded-pill px-3"
-                        onclick="event.stopPropagation(); saveCurrentBinToStore()">
+                <button type="button" class="btn btn-sm btn-success rounded-pill px-3 shadow-sm"
+                        onclick="event.stopPropagation(); openSaveBinModal()">
                     <i class="fa-solid fa-floppy-disk me-1"></i>Lưu phiên vào kho (.bin)
                 </button>
                 <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3"
                         onclick="event.stopPropagation(); serializeDataToBIN()">
                     <i class="fa-solid fa-download me-1"></i>Tải .bin về máy
                 </button>
-                <label class="btn btn-sm btn-outline-dark rounded-pill px-3 mb-0"
+                <label class="btn btn-sm btn-outline-secondary rounded-pill px-3 mb-0"
                        onclick="event.stopPropagation()">
                     <i class="fa-solid fa-file-import me-1"></i>Thêm .bin từ máy
                     <input type="file" accept=".bin" class="d-none" onchange="importBinFileToStore(event)">
@@ -506,22 +600,49 @@
                 </button>
             </div>
         </div>
-        <div class="session-body collapse show p-4" id="sec-bin-store">
-            <div class="table-responsive">
-                <table id="dtBinStoreTable" class="table table-sm table-bordered table-hover align-middle w-100">
-                    <thead class="table-light">
-                        <tr>
-                            <th class="text-center" style="width: 45px;">STT</th>
-                            <th>Tên File (.bin)</th>
-                            <th class="text-center" style="width: 140px;">Dữ Liệu (M / D)</th>
-                            <th class="text-center" style="width: 180px;">Tệp Word Mẫu</th>
-                            <th class="text-center" style="width: 95px;">Dung Lượng</th>
-                            <th class="text-center" style="width: 150px;">Ngày Lưu</th>
-                            <th class="text-center" style="width: 180px;">Thao Tác</th>
-                        </tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
+        <div class="session-body collapse show p-4 bg-light bg-opacity-50" id="sec-bin-store">
+            <div class="dt-card-container">
+                <div class="row g-2 mb-3 align-items-center">
+                    <div class="col-md-4">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white text-success border-end-0">
+                                <i class="fa-solid fa-filter"></i>
+                            </span>
+                            <select id="filterBinTxType" class="form-select border-start-0" onchange="refreshBinStoreTable()">
+                                <option value="">-- Tất cả loại giao dịch --</option>
+                                <option value="Thanh toán / Tạm ứng">Thanh toán / Tạm ứng</option>
+                                <option value="Hợp đồng / Phụ lục">Hợp đồng / Phụ lục</option>
+                                <option value="Quyết toán / Hoàn ứng">Quyết toán / Hoàn ứng</option>
+                                <option value="Biên bản nghiệm thu">Biên bản nghiệm thu</option>
+                                <option value="Công văn / Tờ trình">Công văn / Tờ trình</option>
+                                <option value="Báo cáo định kỳ">Báo cáo định kỳ</option>
+                                <option value="Khác">Khác</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-8 text-md-end small text-muted">
+                        <i class="fa-solid fa-circle-info text-primary me-1"></i>
+                        Hỗ trợ phân trang, tìm kiếm <strong>Server-Side</strong> (tự động dùng API khi cấu hình <code>BIN_SERVER_API_URL</code>).
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table id="dtBinStoreTable" class="table table-hover align-middle w-100">
+                        <thead>
+                            <tr>
+                                <th class="text-center" style="width: 45px;">STT</th>
+                                <th>Tên File (.bin)</th>
+                                <th style="min-width: 190px;">Loại Giao Dịch &amp; Mô Tả</th>
+                                <th style="min-width: 180px;">File Đính Kèm</th>
+                                <th class="text-center" style="width: 120px;">Dữ Liệu (M / D)</th>
+                                <th class="text-center" style="width: 90px;">Dung Lượng</th>
+                                <th class="text-center" style="width: 145px;">Ngày Lưu</th>
+                                <th class="text-center" style="width: 185px;">Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
@@ -559,6 +680,19 @@
 
 <script>
     const GITHUB_RAW_BASE = "https://raw.githubusercontent.com/mannc1988/mail-merge-vercel/main/";
+
+    // Cấu hình API Server-Side cho Kho .bin (để trống '' để chạy mô phỏng Server-Side trên IndexedDB)
+    const BIN_SERVER_API_URL = '';
+
+    const BIN_TX_TYPE_OPTIONS = [
+        'Thanh toán / Tạm ứng',
+        'Hợp đồng / Phụ lục',
+        'Quyết toán / Hoàn ứng',
+        'Biên bản nghiệm thu',
+        'Công văn / Tờ trình',
+        'Báo cáo định kỳ',
+        'Khác'
+    ];
 
     // Trạng thái lưu trữ dữ liệu Excel 2 sheet Master & Detail (hoặc 1 sheet cũ)
     let loadedExcelState = {
@@ -651,7 +785,7 @@
                       '• <b>Đồng bộ Master & Detail:</b> Tích hoặc bỏ tích 1 dòng ở tab <code>Master</code> sẽ <b>tự động đồng bộ</b> toàn bộ các dòng tương ứng bên tab <code>Detail</code> theo cột <code>MaPhieu</code>.<br>' +
                       '• <b>Sửa Excel tạm:</b> Bấm nút này để chỉnh sửa trực tiếp từng ô ngay trong bảng DataTables, thêm dòng mới hoặc xóa dòng (không làm thay đổi file gốc trên máy). Bấm <b>Xong sửa tạm</b> để hoàn tất.<br>' +
                       '• <b>Tải Excel đã sửa:</b> Xuất lại tệp <code>.xlsx</code> mới chỉ gồm các dòng đã chọn cùng nội dung bạn vừa sửa tạm.<br>' +
-                      '• <b>Lưu vào kho (.bin):</b> Đóng gói nhị phân nén GZIP và lưu trực tiếp vào Kho quản lý trên trình duyệt (IndexedDB) để dùng lại bất cứ lúc nào.'
+                      '• <b>Lưu vào kho (.bin):</b> Đóng gói nhị phân nén GZIP kèm loại giao dịch, mô tả & file đính kèm vào Kho quản lý trên trình duyệt (IndexedDB).'
             },
             'custom_word': {
                 title: '💡 Biểu Mẫu Word Tùy Chỉnh',
@@ -672,9 +806,9 @@
             },
             'bin_store': {
                 title: '💡 Kho Quản Lý Dữ Liệu Đã Lưu (.bin)',
-                html: '• <b>Lưu trữ IndexedDB:</b> Cho phép lưu nhiều phiên làm việc (cả dữ liệu <code>Master</code>, <code>Detail</code>, cấu hình và tệp Word mẫu <code>.docx</code>) dưới dạng nhị phân nén GZIP (<code>.bin</code>) mà không bị giới hạn 5MB như localStorage.<br>' +
-                      '• <b>Dùng:</b> Nạp lại nguyên trạng dữ liệu & mẫu Word từ bản ghi đã lưu lên màn hình trộn.<br>' +
-                      '• <b>Tải về / Thêm từ máy:</b> Dễ dàng sao lưu hoặc chuyển file <code>.bin</code> sang máy tính khác.'
+                html: '• <b>Phân loại & Mô tả:</b> Chọn theo loại giao dịch (Thanh toán, Hợp đồng, Quyết toán...) và ghi chú chi tiết để lọc nhanh.<br>' +
+                      '• <b>File đính kèm:</b> Cho phép đính kèm nhiều tài liệu liên quan (PDF, ảnh, Word, Excel, ZIP...) đi cùng mỗi hồ sơ <code>.bin</code>.<br>' +
+                      '• <b>Server-Side Ready:</b> Mặc định xử lý phân trang/lọc/tìm kiếm chuẩn Server-Side trên IndexedDB. Khi có Backend API chỉ cần điền URL vào biến <code>BIN_SERVER_API_URL</code>.'
             }
         };
 
@@ -697,6 +831,18 @@
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#039;');
+    }
+
+    function getTxTypeBadgeClass(txType) {
+        const map = {
+            'Thanh toán / Tạm ứng': 'bg-success-subtle text-success border-success-subtle',
+            'Hợp đồng / Phụ lục': 'bg-primary-subtle text-primary border-primary-subtle',
+            'Quyết toán / Hoàn ứng': 'bg-warning-subtle text-warning-emphasis border-warning-subtle',
+            'Biên bản nghiệm thu': 'bg-info-subtle text-info-emphasis border-info-subtle',
+            'Công văn / Tờ trình': 'bg-secondary-subtle text-secondary border-secondary-subtle',
+            'Báo cáo định kỳ': 'bg-dark-subtle text-dark border-dark-subtle'
+        };
+        return map[txType] || 'bg-light text-dark border';
     }
 
     function getMaPhieuColIndex(headers) {
@@ -1360,7 +1506,7 @@
     }
 
     // =========================================================================
-    // MODULE QUẢN LÝ LƯU TRỮ DỮ LIỆU SERIAL (.bin) BẰNG INDEXEDDB & DATATABLES
+    // MODULE QUẢN LÝ LƯU TRỮ DỮ LIỆU SERIAL (.bin) - INDEXEDDB & DATATABLES SERVER-SIDE
     // =========================================================================
     const BIN_MAGIC_HEADER = 'MMBIN1|';
     const BIN_DB_NAME = 'MailMergeBinDB';
@@ -1638,7 +1784,7 @@
         }
     }
 
-    async function saveCurrentBinToStore() {
+    async function openSaveBinModal() {
         if (!loadedExcelState || !loadedExcelState.master?.headers?.length) {
             Swal.fire({
                 title: 'Chưa có dữ liệu!',
@@ -1650,26 +1796,74 @@
         }
 
         const defaultName = (loadedExcelState.fileName || 'mailmerge_data').replace(/\.[^/.]+$/, '');
-        const { value: fileName } = await Swal.fire({
-            title: 'Đặt tên file .bin để lưu',
-            input: 'text',
-            inputValue: `${defaultName}_${new Date().toISOString().slice(0, 10)}.bin`,
-            inputPlaceholder: 'Ví dụ: Dot_ThanhToan_T12.bin',
+        const optionsHtml = BIN_TX_TYPE_OPTIONS.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+
+        const { value: formValues } = await Swal.fire({
+            title: '<i class="fa-solid fa-floppy-disk text-success me-2"></i>Lưu Dữ Liệu Vào Kho (.bin)',
+            width: '560px',
+            html: `
+                <div class="text-start">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small mb-1">Tên file (.bin) <span class="text-danger">*</span></label>
+                        <input id="swalBinFileName" class="form-control form-control-sm" value="${escapeHtml(defaultName)}_${new Date().toISOString().slice(0, 10)}.bin" placeholder="Ví dụ: Dot_ThanhToan_T12.bin">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small mb-1">Loại giao dịch (Mô tả nhanh) <span class="text-danger">*</span></label>
+                        <select id="swalBinTxType" class="form-select form-select-sm">${optionsHtml}</select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small mb-1">Mô tả chi tiết / Ghi chú</label>
+                        <textarea id="swalBinDesc" class="form-control form-control-sm" rows="2" placeholder="Nhập ghi chú thêm (mã đợt, người phụ trách, số hợp đồng...)"></textarea>
+                    </div>
+                    <div class="mb-1">
+                        <label class="form-label fw-semibold small mb-1">File đính kèm (chọn nhiều file)</label>
+                        <input id="swalBinAttachments" type="file" multiple class="form-control form-control-sm">
+                        <small class="text-muted">Hỗ trợ PDF, Word, Excel, ảnh, ZIP... đi kèm hồ sơ giao dịch.</small>
+                    </div>
+                </div>
+            `,
             showCancelButton: true,
-            confirmButtonText: 'Lưu vào kho',
+            confirmButtonText: '<i class="fa-solid fa-check me-1"></i>Lưu vào kho',
             cancelButtonText: 'Hủy',
-            confirmButtonColor: '#0f766e',
-            inputValidator: (v) => (!v || !v.trim()) ? 'Vui lòng nhập tên file!' : null
+            confirmButtonColor: '#059669',
+            preConfirm: () => {
+                const fileName = document.getElementById('swalBinFileName').value.trim();
+                const txType = document.getElementById('swalBinTxType').value;
+                const description = document.getElementById('swalBinDesc').value.trim();
+                const attachFiles = Array.from(document.getElementById('swalBinAttachments').files || []);
+                if (!fileName) {
+                    Swal.showValidationMessage('Vui lòng nhập tên file .bin!');
+                    return false;
+                }
+                return { fileName, txType, description, attachFiles };
+            }
         });
 
-        if (!fileName) return;
-        const finalName = fileName.trim().toLowerCase().endsWith('.bin') ? fileName.trim() : `${fileName.trim()}.bin`;
+        if (!formValues) return;
+
+        const finalName = formValues.fileName.toLowerCase().endsWith('.bin')
+            ? formValues.fileName
+            : `${formValues.fileName}.bin`;
 
         try {
             const { blob, savedAt, masterCount, detailCount, templateName } = await buildCurrentBinBlobAndMeta();
+
+            const attachments = await Promise.all(
+                formValues.attachFiles.map(async (f, i) => ({
+                    id: `att_${Date.now()}_${i}`,
+                    name: f.name,
+                    type: f.type || 'application/octet-stream',
+                    size: f.size,
+                    blob: new Blob([await f.arrayBuffer()], { type: f.type || 'application/octet-stream' })
+                }))
+            );
+
             const record = {
                 id: `bin_${Date.now()}`,
                 fileName: finalName,
+                txType: formValues.txType,
+                description: formValues.description,
+                attachments: attachments,
                 masterCount,
                 detailCount,
                 templateName,
@@ -1683,7 +1877,7 @@
 
             Swal.fire({
                 title: 'Đã lưu vào kho!',
-                text: `File "${finalName}" (${(blob.size / 1024).toFixed(1)} KB) đã được lưu an toàn.`,
+                text: `File "${finalName}" kèm ${attachments.length} file đính kèm đã được lưu.`,
                 icon: 'success',
                 timer: 1800,
                 showConfirmButton: false
@@ -1691,6 +1885,53 @@
         } catch (err) {
             Swal.fire('Lỗi lưu kho .bin!', err.message || 'Không thể ghi vào IndexedDB.', 'error');
         }
+    }
+
+    async function downloadBinAttachment(binId, attId) {
+        const record = await idbGetBinRecordById(binId);
+        if (!record || !Array.isArray(record.attachments)) return;
+        const att = record.attachments.find(a => a.id === attId);
+        if (!att || !att.blob) return;
+
+        const url = URL.createObjectURL(att.blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = att.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+    }
+
+    async function addAttachmentsToBin(binId) {
+        const record = await idbGetBinRecordById(binId);
+        if (!record) return;
+
+        const { value: files } = await Swal.fire({
+            title: `Đính kèm thêm file cho "${record.fileName}"`,
+            input: 'file',
+            inputAttributes: { multiple: true },
+            showCancelButton: true,
+            confirmButtonText: 'Thêm file',
+            cancelButtonText: 'Hủy',
+            confirmButtonColor: '#059669'
+        });
+        if (!files || !files.length) return;
+
+        const newAtts = await Promise.all(
+            Array.from(files).map(async (f, i) => ({
+                id: `att_${Date.now()}_${i}`,
+                name: f.name,
+                type: f.type || 'application/octet-stream',
+                size: f.size,
+                blob: new Blob([await f.arrayBuffer()], { type: f.type || 'application/octet-stream' })
+            }))
+        );
+
+        record.attachments = [...(record.attachments || []), ...newAtts];
+        await idbPutBinRecord(record);
+        await refreshBinStoreTable();
+        Swal.fire({ title: 'Đã đính kèm!', text: `Đã thêm ${newAtts.length} file.`, icon: 'success', timer: 1400, showConfirmButton: false });
     }
 
     async function importBinFileToStore(event) {
@@ -1704,6 +1945,9 @@
             const record = {
                 id: `bin_${Date.now()}`,
                 fileName: file.name,
+                txType: 'Khác',
+                description: 'Nhập từ máy tính',
+                attachments: [],
                 masterCount: parsed.excel?.master?.rows?.length || 0,
                 detailCount: parsed.excel?.isMasterDetail ? (parsed.excel?.detail?.rows?.length || 0) : 0,
                 templateName: parsed.template?.name || '',
@@ -1782,86 +2026,186 @@
     async function refreshBinStoreTable() {
         if (!document.getElementById('dtBinStoreTable')) return;
 
-        try {
-            const records = await idbGetAllBinRecords();
-            records.sort((a, b) => new Date(b.savedAt) - new Date(a.savedAt));
-
-            if (dtBinStoreInstance) {
-                dtBinStoreInstance.destroy();
-                dtBinStoreInstance = null;
-            }
-
-            dtBinStoreInstance = $('#dtBinStoreTable').DataTable({
-                data: records,
-                pageLength: 5,
-                lengthMenu: [[5, 10, 25, -1], [5, 10, 25, 'Tất cả']],
-                order: [],
-                scrollX: true,
-                autoWidth: false,
-                language: {
-                    url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/vi.json',
-                    search: 'Tìm file .bin:',
-                    emptyTable: 'Chưa có file .bin nào trong kho. Hãy bấm "Lưu phiên vào kho (.bin)"!'
-                },
-                columns: [
-                    {
-                        data: null,
-                        className: 'text-center text-secondary',
-                        render: (d, t, r, meta) => meta.row + 1
-                    },
-                    {
-                        data: 'fileName',
-                        render: (d) => `<i class="fa-solid fa-file-zipper text-dark me-2"></i><span class="fw-semibold">${escapeHtml(d)}</span>`
-                    },
-                    {
-                        data: null,
-                        className: 'text-center text-nowrap',
-                        render: (d, t, r) => `<span class="badge bg-success">${r.masterCount || 0} M</span>` +
-                            ((r.detailCount || 0) > 0 ? ` <span class="badge bg-info text-dark">${r.detailCount} D</span>` : '')
-                    },
-                    {
-                        data: 'templateName',
-                        className: 'text-center',
-                        render: (d) => d
-                            ? `<span class="small text-primary">${escapeHtml(d)}</span>`
-                            : '<span class="small text-muted fst-italic">Không kèm</span>'
-                    },
-                    {
-                        data: 'sizeBytes',
-                        className: 'text-center font-monospace small text-nowrap',
-                        render: (d) => `${((d || 0) / 1024).toFixed(1)} KB`
-                    },
-                    {
-                        data: 'savedAt',
-                        className: 'text-center small text-nowrap',
-                        render: (d) => {
-                            if (!d) return '-';
-                            const dt = new Date(d);
-                            return isNaN(dt) ? escapeHtml(d) : dt.toLocaleString('vi-VN');
-                        }
-                    },
-                    {
-                        data: null,
-                        className: 'text-center text-nowrap',
-                        orderable: false,
-                        render: (d, t, r) => `
-                            <div class="btn-group btn-group-sm">
-                                <button type="button" class="btn btn-primary" onclick="loadBinFromStore('${r.id}')" title="Nạp dữ liệu này lên để dùng ngay">
-                                    <i class="fa-solid fa-rotate-left me-1"></i>Dùng
-                                </button>
-                                <button type="button" class="btn btn-outline-success" onclick="downloadBinFromStore('${r.id}')" title="Tải file .bin về máy">
-                                    <i class="fa-solid fa-download"></i>
-                                </button>
-                                <button type="button" class="btn btn-outline-danger" onclick="deleteBinFromStore('${r.id}')" title="Xóa khỏi kho">
-                                    <i class="fa-solid fa-trash"></i>
-                                </button>
-                            </div>`
-                    }
-                ]
-            });
-        } catch (err) {
-            console.error('Lỗi tải Kho .bin:', err);
+        if (dtBinStoreInstance) {
+            dtBinStoreInstance.ajax.reload(null, false);
+            return;
         }
+
+        const badge = document.getElementById('binModeBadge');
+        if (badge) {
+            badge.innerHTML = BIN_SERVER_API_URL
+                ? '<i class="fa-solid fa-cloud me-1"></i>API Server-Side'
+                : '<i class="fa-solid fa-server me-1"></i>Server-Side (IndexedDB)';
+        }
+
+        dtBinStoreInstance = $('#dtBinStoreTable').DataTable({
+            serverSide: true,
+            processing: true,
+            pageLength: 5,
+            lengthMenu: [[5, 10, 25, 50], [5, 10, 25, 50]],
+            order: [[6, 'desc']],
+            scrollX: true,
+            autoWidth: false,
+            language: {
+                url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/vi.json',
+                search: 'Tìm kiếm:',
+                processing: '<i class="fa-solid fa-spinner fa-spin me-2"></i>Đang tải dữ liệu...',
+                emptyTable: 'Chưa có file .bin nào trong kho. Hãy bấm "Lưu phiên vào kho (.bin)"!'
+            },
+            ajax: async function (dtParams, callback) {
+                const filterTxType = document.getElementById('filterBinTxType')?.value || '';
+
+                // 1. Nếu có cấu hình API Server-Side thật thì gọi trực tiếp tới Server
+                if (BIN_SERVER_API_URL) {
+                    try {
+                        const res = await fetch(getApiUrl(BIN_SERVER_API_URL), {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ ...dtParams, txType: filterTxType })
+                        });
+                        const json = await res.json();
+                        callback(json);
+                    } catch (err) {
+                        console.error('Lỗi gọi API Server-Side:', err);
+                        callback({ draw: dtParams.draw, recordsTotal: 0, recordsFiltered: 0, data: [] });
+                    }
+                    return;
+                }
+
+                // 2. Xử lý Server-Side cục bộ trên IndexedDB (phân trang, lọc, tìm kiếm, sắp xếp)
+                try {
+                    const allRecords = await idbGetAllBinRecords();
+                    const total = allRecords.length;
+
+                    let filtered = allRecords;
+                    if (filterTxType) {
+                        filtered = filtered.filter(r => (r.txType || 'Khác') === filterTxType);
+                    }
+
+                    const searchVal = (dtParams.search?.value || '').trim().toLowerCase();
+                    if (searchVal) {
+                        filtered = filtered.filter(r =>
+                            String(r.fileName || '').toLowerCase().includes(searchVal) ||
+                            String(r.txType || '').toLowerCase().includes(searchVal) ||
+                            String(r.description || '').toLowerCase().includes(searchVal) ||
+                            String(r.templateName || '').toLowerCase().includes(searchVal) ||
+                            (r.attachments || []).some(a => String(a.name || '').toLowerCase().includes(searchVal))
+                        );
+                    }
+
+                    const orderCol = dtParams.order?.[0]?.column ?? 6;
+                    const orderDir = dtParams.order?.[0]?.dir === 'asc' ? 1 : -1;
+                    const colMap = { 1: 'fileName', 2: 'txType', 5: 'sizeBytes', 6: 'savedAt' };
+                    const sortKey = colMap[orderCol] || 'savedAt';
+
+                    filtered.sort((a, b) => {
+                        const va = sortKey === 'savedAt' ? new Date(a[sortKey] || 0).getTime() : (a[sortKey] ?? '');
+                        const vb = sortKey === 'savedAt' ? new Date(b[sortKey] || 0).getTime() : (b[sortKey] ?? '');
+                        if (va < vb) return -1 * orderDir;
+                        if (va > vb) return 1 * orderDir;
+                        return 0;
+                    });
+
+                    const start = dtParams.start || 0;
+                    const length = dtParams.length > 0 ? dtParams.length : filtered.length;
+                    const pageData = filtered.slice(start, start + length);
+
+                    callback({
+                        draw: dtParams.draw,
+                        recordsTotal: total,
+                        recordsFiltered: filtered.length,
+                        data: pageData
+                    });
+                } catch (err) {
+                    console.error('Lỗi đọc IndexedDB:', err);
+                    callback({ draw: dtParams.draw, recordsTotal: 0, recordsFiltered: 0, data: [] });
+                }
+            },
+            columns: [
+                {
+                    data: null,
+                    orderable: false,
+                    className: 'text-center text-muted fw-semibold',
+                    render: (d, t, r, meta) => (meta.settings._iDisplayStart || 0) + meta.row + 1
+                },
+                {
+                    data: 'fileName',
+                    render: (d, t, r) => `
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-success-subtle text-success p-2 rounded-3"><i class="fa-solid fa-file-zipper"></i></span>
+                            <div>
+                                <div class="fw-semibold text-dark">${escapeHtml(d)}</div>
+                                ${r.templateName ? `<small class="text-primary"><i class="fa-solid fa-file-word me-1"></i>${escapeHtml(r.templateName)}</small>` : ''}
+                            </div>
+                        </div>`
+                },
+                {
+                    data: 'txType',
+                    render: (d, t, r) => {
+                        const txLabel = d || 'Chưa phân loại';
+                        const cls = getTxTypeBadgeClass(txLabel);
+                        const desc = r.description
+                            ? `<div class="small text-muted mt-1">${escapeHtml(r.description)}</div>`
+                            : '';
+                        return `<span class="badge border rounded-pill ${cls}">${escapeHtml(txLabel)}</span>${desc}`;
+                    }
+                },
+                {
+                    data: 'attachments',
+                    orderable: false,
+                    render: (atts, t, r) => {
+                        const list = Array.isArray(atts) ? atts : [];
+                        const pills = list.map(a =>
+                            `<a href="javascript:void(0)" class="attachment-pill" onclick="downloadBinAttachment('${r.id}', '${a.id}')" title="Tải ${escapeHtml(a.name)} (${((a.size || 0)/1024).toFixed(1)} KB)">
+                                <i class="fa-solid fa-paperclip text-primary"></i>${escapeHtml(a.name)}
+                            </a>`
+                        ).join('');
+                        const addBtn = `<button type="button" class="btn btn-sm btn-link text-success p-0 ms-1 small text-decoration-none" onclick="addAttachmentsToBin('${r.id}')" title="Đính kèm thêm file">
+                            <i class="fa-solid fa-plus-circle"></i> Thêm
+                        </button>`;
+                        return (pills || '<span class="small text-muted fst-italic">Không có</span>') + addBtn;
+                    }
+                },
+                {
+                    data: null,
+                    orderable: false,
+                    className: 'text-center text-nowrap',
+                    render: (d, t, r) => `<span class="badge bg-success">${r.masterCount || 0} M</span>` +
+                        ((r.detailCount || 0) > 0 ? ` <span class="badge bg-info text-dark">${r.detailCount} D</span>` : '')
+                },
+                {
+                    data: 'sizeBytes',
+                    className: 'text-center font-monospace small text-nowrap',
+                    render: (d) => `${((d || 0) / 1024).toFixed(1)} KB`
+                },
+                {
+                    data: 'savedAt',
+                    className: 'text-center small text-nowrap',
+                    render: (d) => {
+                        if (!d) return '-';
+                        const dt = new Date(d);
+                        return isNaN(dt) ? escapeHtml(d) : dt.toLocaleString('vi-VN');
+                    }
+                },
+                {
+                    data: null,
+                    className: 'text-center text-nowrap',
+                    orderable: false,
+                    render: (d, t, r) => `
+                        <div class="btn-group btn-group-sm shadow-sm">
+                            <button type="button" class="btn btn-primary" onclick="loadBinFromStore('${r.id}')" title="Nạp dữ liệu này lên để dùng ngay">
+                                <i class="fa-solid fa-rotate-left me-1"></i>Dùng
+                            </button>
+                            <button type="button" class="btn btn-outline-success" onclick="downloadBinFromStore('${r.id}')" title="Tải file .bin về máy">
+                                <i class="fa-solid fa-download"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-danger" onclick="deleteBinFromStore('${r.id}')" title="Xóa khỏi kho">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>`
+                }
+            ]
+        });
     }
     // =========================================================================
 
