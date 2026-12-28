@@ -179,7 +179,7 @@
                 <i class="fa-solid fa-file-excel me-2"></i>Trộn Biểu Mẫu Word &amp; Excel
             </h2>
             <p class="mb-2 opacity-90 small">
-                Hỗ trợ 2 sheet <strong>Master / Detail</strong>, chỉnh sửa trực tiếp bằng <strong>DataTables</strong> &amp; lưu phiên JSON
+                Hỗ trợ 2 sheet <strong>Master / Detail</strong>, chỉnh sửa trực tiếp bằng <strong>DataTables</strong> &amp; lưu kho nhị phân <strong>.bin</strong> (IndexedDB)
             </p>
             <div class="d-flex flex-wrap gap-2">
                 <span class="badge bg-light text-dark badge-special"><i class="fa-solid fa-file-word text-primary me-1"></i>BieuMau</span>
@@ -380,8 +380,11 @@
                             <button type="button" class="btn btn-sm btn-outline-dark" onclick="downloadEditedExcel()" title="Tải về file Excel (.xlsx) gồm các dòng đã chọn và nội dung vừa sửa">
                                 <i class="fa-solid fa-file-arrow-down me-1"></i>Tải Excel đã sửa
                             </button>
+                            <button type="button" class="btn btn-sm btn-dark" onclick="saveCurrentBinToStore()" title="Lưu phiên hiện tại vào Kho quản lý file .bin (IndexedDB)">
+                                <i class="fa-solid fa-database me-1"></i>Lưu vào kho (.bin)
+                            </button>
                             <button type="button" class="btn btn-sm btn-primary" onclick="serializeSessionToHDD()" title="Lưu các dòng Master/Detail đã chọn và tệp Word mẫu ra file .json">
-                                <i class="fa-solid fa-floppy-disk me-1"></i>Lưu dữ liệu &amp; mẫu (.json)
+                                <i class="fa-solid fa-floppy-disk me-1"></i>Lưu (.json)
                             </button>
                         </div>
                     </div>
@@ -421,16 +424,23 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 p-3 rounded-3 border border-primary-subtle bg-primary-subtle bg-opacity-25">
                     <div class="small text-dark">
                         <i class="fa-solid fa-hard-drive text-primary me-1"></i>
-                        <strong>Lưu / Khôi phục phiên (HDD):</strong> Lưu dữ liệu các dòng đã chọn (<code>Master</code> &amp; <code>Detail</code>) &amp; tệp Word mẫu ra 1 file <code>.json</code> để lần sau mở lại nguyên trạng.
+                        <strong>Lưu / Khôi phục phiên (HDD):</strong> Lưu dữ liệu các dòng đã chọn (<code>Master</code> &amp; <code>Detail</code>) &amp; tệp Word mẫu ra file <code>.json</code> hoặc <code>.bin</code> (nén GZIP).
                     </div>
                     <div class="d-flex flex-wrap gap-2">
                         <button type="button" class="btn btn-sm btn-outline-primary bg-white rounded-pill px-3" onclick="serializeSessionToHDD()">
                             <i class="fa-solid fa-download me-1"></i>Lưu xuống HDD (.json)
                         </button>
                         <label for="restoreSessionFile" class="btn btn-sm btn-primary rounded-pill px-3 mb-0">
-                            <i class="fa-solid fa-upload me-1"></i>Khôi phục từ HDD (.json)
+                            <i class="fa-solid fa-upload me-1"></i>Khôi phục (.json)
                         </label>
                         <input type="file" id="restoreSessionFile" accept=".json" class="d-none" onchange="restoreSessionFromHDD(event)">
+                        <button type="button" class="btn btn-sm btn-outline-dark bg-white rounded-pill px-3" onclick="serializeDataToBIN()">
+                            <i class="fa-solid fa-file-zipper me-1"></i>Xuất (.bin)
+                        </button>
+                        <label class="btn btn-sm btn-dark rounded-pill px-3 mb-0">
+                            <i class="fa-solid fa-upload me-1"></i>Nạp (.bin)
+                            <input type="file" accept=".bin" class="d-none" onchange="deserializeDataFromBIN(event)">
+                        </label>
                     </div>
                 </div>
 
@@ -462,6 +472,57 @@
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- SECTION 5: KHO QUẢN LÝ FILE DATA (.bin) DÙNG DATATABLES -->
+    <div class="session-card mb-4 border-start border-4 border-dark">
+        <div class="session-header bg-light" onclick="toggleSession('sec-bin-store')">
+            <div class="d-flex align-items-center gap-2">
+                <i class="fa-solid fa-database text-dark fs-5"></i>
+                <h6 class="fw-bold mb-0 text-dark">
+                    5. Kho Quản Lý Dữ Liệu Đã Lưu (.bin)
+                    <i class="fa-solid fa-circle-question text-info help-icon ms-1"
+                       onclick="event.stopPropagation(); showHelp('bin_store')"
+                       title="Hướng dẫn kho quản lý file .bin"></i>
+                </h6>
+            </div>
+            <div class="d-flex align-items-center flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-dark rounded-pill px-3"
+                        onclick="event.stopPropagation(); saveCurrentBinToStore()">
+                    <i class="fa-solid fa-floppy-disk me-1"></i>Lưu phiên vào kho (.bin)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3"
+                        onclick="event.stopPropagation(); serializeDataToBIN()">
+                    <i class="fa-solid fa-download me-1"></i>Tải .bin về máy
+                </button>
+                <label class="btn btn-sm btn-outline-dark rounded-pill px-3 mb-0"
+                       onclick="event.stopPropagation()">
+                    <i class="fa-solid fa-file-import me-1"></i>Thêm .bin từ máy
+                    <input type="file" accept=".bin" class="d-none" onchange="importBinFileToStore(event)">
+                </label>
+                <button type="button" class="btn-toggle-session" id="btn-toggle-sec-bin-store" title="Thu nhỏ / Mở rộng">
+                    <i class="fa-solid fa-chevron-up"></i>
+                </button>
+            </div>
+        </div>
+        <div class="session-body collapse show p-4" id="sec-bin-store">
+            <div class="table-responsive">
+                <table id="dtBinStoreTable" class="table table-sm table-bordered table-hover align-middle w-100">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center" style="width: 45px;">STT</th>
+                            <th>Tên File (.bin)</th>
+                            <th class="text-center" style="width: 140px;">Dữ Liệu (M / D)</th>
+                            <th class="text-center" style="width: 180px;">Tệp Word Mẫu</th>
+                            <th class="text-center" style="width: 95px;">Dung Lượng</th>
+                            <th class="text-center" style="width: 150px;">Ngày Lưu</th>
+                            <th class="text-center" style="width: 180px;">Thao Tác</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>
@@ -511,6 +572,7 @@
     // DataTable instances
     let dtMasterInstance = null;
     let dtDetailInstance = null;
+    let dtBinStoreInstance = null;
 
     // Trạng thái bật/tắt sửa Excel tạm trên trình duyệt
     let isExcelEditMode = false;
@@ -538,6 +600,11 @@
                     if (dtDetailInstance) dtDetailInstance.columns.adjust();
                 }, 150);
             }
+            if (sessionId === 'sec-bin-store') {
+                setTimeout(() => {
+                    if (dtBinStoreInstance) dtBinStoreInstance.columns.adjust();
+                }, 150);
+            }
         }
     }
 
@@ -547,6 +614,7 @@
         setTimeout(() => {
             if (dtMasterInstance) dtMasterInstance.columns.adjust();
             if (dtDetailInstance) dtDetailInstance.columns.adjust();
+            if (dtBinStoreInstance) dtBinStoreInstance.columns.adjust();
         }, 150);
     }
 
@@ -583,7 +651,7 @@
                       '• <b>Đồng bộ Master & Detail:</b> Tích hoặc bỏ tích 1 dòng ở tab <code>Master</code> sẽ <b>tự động đồng bộ</b> toàn bộ các dòng tương ứng bên tab <code>Detail</code> theo cột <code>MaPhieu</code>.<br>' +
                       '• <b>Sửa Excel tạm:</b> Bấm nút này để chỉnh sửa trực tiếp từng ô ngay trong bảng DataTables, thêm dòng mới hoặc xóa dòng (không làm thay đổi file gốc trên máy). Bấm <b>Xong sửa tạm</b> để hoàn tất.<br>' +
                       '• <b>Tải Excel đã sửa:</b> Xuất lại tệp <code>.xlsx</code> mới chỉ gồm các dòng đã chọn cùng nội dung bạn vừa sửa tạm.<br>' +
-                      '• <b>Lưu dữ liệu & mẫu (.json):</b> Đóng gói toàn bộ dòng <code>Master</code>, <code>Detail</code> đã chọn (kèm dữ liệu vừa sửa tạm) và tệp Word mẫu ra 1 file <code>.json</code> để lần sau mở lại nguyên trạng.'
+                      '• <b>Lưu vào kho (.bin):</b> Đóng gói nhị phân nén GZIP và lưu trực tiếp vào Kho quản lý trên trình duyệt (IndexedDB) để dùng lại bất cứ lúc nào.'
             },
             'custom_word': {
                 title: '💡 Biểu Mẫu Word Tùy Chỉnh',
@@ -601,6 +669,12 @@
             'merge': {
                 title: '💡 Quy Trình Trộn Dữ Liệu',
                 html: '1. Chọn file Excel dữ liệu (tự nhận diện 2 sheet <code>Master</code> & <code>Detail</code>).<br>2. Tích chọn (hoặc sửa tạm) các dòng cần trộn ở bảng DataTables bên dưới.<br>3. (Tùy chọn) Chọn file Word mẫu nếu không dùng mẫu lưu sẵn trên server.<br>4. Nhấn <b>Thực Hiện Trộn Dữ Liệu</b>.'
+            },
+            'bin_store': {
+                title: '💡 Kho Quản Lý Dữ Liệu Đã Lưu (.bin)',
+                html: '• <b>Lưu trữ IndexedDB:</b> Cho phép lưu nhiều phiên làm việc (cả dữ liệu <code>Master</code>, <code>Detail</code>, cấu hình và tệp Word mẫu <code>.docx</code>) dưới dạng nhị phân nén GZIP (<code>.bin</code>) mà không bị giới hạn 5MB như localStorage.<br>' +
+                      '• <b>Dùng:</b> Nạp lại nguyên trạng dữ liệu & mẫu Word từ bản ghi đã lưu lên màn hình trộn.<br>' +
+                      '• <b>Tải về / Thêm từ máy:</b> Dễ dàng sao lưu hoặc chuyển file <code>.bin</code> sang máy tính khác.'
             }
         };
 
@@ -754,7 +828,6 @@
         if (!loadedExcelState[type] || !loadedExcelState[type].rows[rIdx]) return;
         loadedExcelState[type].rows[rIdx][cIdx] = newVal;
 
-        // Cập nhật cache tìm kiếm/sắp xếp của DataTables cho ô vừa sửa
         const dt = type === 'master' ? dtMasterInstance : dtDetailInstance;
         if (dt) {
             dt.cell(td).invalidate('dom');
@@ -769,7 +842,7 @@
         if (!loadedExcelState.master.headers.length) {
             Swal.fire({
                 title: 'Chưa có dữ liệu Excel!',
-                text: 'Vui lòng tải file Excel (.xlsx) hoặc khôi phục từ .json trước.',
+                text: 'Vui lòng tải file Excel (.xlsx) hoặc khôi phục từ .json / .bin trước.',
                 icon: 'warning',
                 confirmButtonColor: '#ffc107'
             });
@@ -1285,7 +1358,512 @@
         };
         reader.readAsText(file, 'utf-8');
     }
-    // =========================================================================================
+
+    // =========================================================================
+    // MODULE QUẢN LÝ LƯU TRỮ DỮ LIỆU SERIAL (.bin) BẰNG INDEXEDDB & DATATABLES
+    // =========================================================================
+    const BIN_MAGIC_HEADER = 'MMBIN1|';
+    const BIN_DB_NAME = 'MailMergeBinDB';
+    const BIN_DB_VERSION = 1;
+    const BIN_STORE_NAME = 'bin_files';
+
+    function openBinDatabase() {
+        return new Promise((resolve, reject) => {
+            if (!window.indexedDB) {
+                return reject(new Error('Trình duyệt không hỗ trợ IndexedDB.'));
+            }
+            const req = indexedDB.open(BIN_DB_NAME, BIN_DB_VERSION);
+            req.onupgradeneeded = (e) => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains(BIN_STORE_NAME)) {
+                    db.createObjectStore(BIN_STORE_NAME, { keyPath: 'id' });
+                }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    async function idbPutBinRecord(record) {
+        const db = await openBinDatabase();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(BIN_STORE_NAME, 'readwrite');
+            tx.objectStore(BIN_STORE_NAME).put(record);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(tx.error);
+        });
+    }
+
+    async function idbGetAllBinRecords() {
+        const db = await openBinDatabase();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(BIN_STORE_NAME, 'readonly');
+            const req = tx.objectStore(BIN_STORE_NAME).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    async function idbGetBinRecordById(id) {
+        const db = await openBinDatabase();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(BIN_STORE_NAME, 'readonly');
+            const req = tx.objectStore(BIN_STORE_NAME).get(id);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    async function idbDeleteBinRecord(id) {
+        const db = await openBinDatabase();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(BIN_STORE_NAME, 'readwrite');
+            tx.objectStore(BIN_STORE_NAME).delete(id);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(tx.error);
+        });
+    }
+
+    async function encodePayloadToBinBlob(payloadObj) {
+        const encoder = new TextEncoder();
+        const rawBytes = encoder.encode(BIN_MAGIC_HEADER + JSON.stringify(payloadObj));
+
+        if (typeof CompressionStream !== 'undefined') {
+            const cs = new CompressionStream('gzip');
+            const compressedStream = new Blob([rawBytes]).stream().pipeThrough(cs);
+            const compressedBuffer = await new Response(compressedStream).arrayBuffer();
+            return new Blob([compressedBuffer], { type: 'application/octet-stream' });
+        }
+        return new Blob([rawBytes], { type: 'application/octet-stream' });
+    }
+
+    async function decodeBinBufferToPayload(arrayBuffer) {
+        const decoder = new TextDecoder('utf-8');
+        const headerBytes = new Uint8Array(arrayBuffer.slice(0, 2));
+        const isGzip = headerBytes[0] === 0x1f && headerBytes[1] === 0x8b;
+
+        let textContent = '';
+        if (isGzip && typeof DecompressionStream !== 'undefined') {
+            const ds = new DecompressionStream('gzip');
+            const decompressedStream = new Blob([arrayBuffer]).stream().pipeThrough(ds);
+            const decompressedBuffer = await new Response(decompressedStream).arrayBuffer();
+            textContent = decoder.decode(decompressedBuffer);
+        } else {
+            textContent = decoder.decode(arrayBuffer);
+        }
+
+        if (!textContent.startsWith(BIN_MAGIC_HEADER)) {
+            throw new Error('File .bin không đúng định dạng hoặc đã bị hỏng.');
+        }
+
+        const parsed = JSON.parse(textContent.slice(BIN_MAGIC_HEADER.length));
+        if (!parsed?.excel?.master?.headers?.length) {
+            throw new Error('File .bin không chứa dữ liệu bảng Master hợp lệ.');
+        }
+        return parsed;
+    }
+
+    async function buildCurrentBinBlobAndMeta() {
+        flushAllEditableExcelCells();
+
+        let templateBase64 = null;
+        let templateName = '';
+        const templateInput = document.getElementById('templateFile');
+        if (templateInput && templateInput.files && templateInput.files[0]) {
+            const tplFile = templateInput.files[0];
+            templateName = tplFile.name;
+            templateBase64 = await new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => resolve(null);
+                reader.readAsDataURL(tplFile);
+            });
+        }
+
+        const mIndices = Array.from(loadedExcelState.master.selectedIndices || []).sort((a, b) => a - b);
+        const dIndices = Array.from(loadedExcelState.detail.selectedIndices || []).sort((a, b) => a - b);
+
+        const payloadObj = {
+            version: '1.0',
+            savedAt: new Date().toISOString(),
+            config: {
+                filenameColumn: document.getElementById('filenameColumn')?.value.trim() || '',
+                exportMode: document.getElementById('exportMode')?.value || 'zip'
+            },
+            template: templateBase64 ? { name: templateName, dataUrl: templateBase64 } : null,
+            excel: {
+                fileName: loadedExcelState.fileName || 'data.xlsx',
+                isMasterDetail: Boolean(loadedExcelState.isMasterDetail),
+                master: {
+                    sheetName: loadedExcelState.master.sheetName || 'Master',
+                    headers: loadedExcelState.master.headers || [],
+                    rows: loadedExcelState.master.rows || [],
+                    selectedIndices: mIndices
+                },
+                detail: {
+                    sheetName: loadedExcelState.detail.sheetName || 'Detail',
+                    headers: loadedExcelState.detail.headers || [],
+                    rows: loadedExcelState.detail.rows || [],
+                    selectedIndices: dIndices
+                }
+            }
+        };
+
+        const blob = await encodePayloadToBinBlob(payloadObj);
+        return {
+            blob,
+            savedAt: payloadObj.savedAt,
+            masterCount: payloadObj.excel.master.rows.length,
+            detailCount: payloadObj.excel.isMasterDetail ? payloadObj.excel.detail.rows.length : 0,
+            templateName: templateName || ''
+        };
+    }
+
+    async function serializeDataToBIN() {
+        if (!loadedExcelState || !loadedExcelState.master?.headers?.length) {
+            Swal.fire({
+                title: 'Chưa có dữ liệu!',
+                text: 'Vui lòng nạp file Excel trước khi lưu file .bin.',
+                icon: 'warning',
+                confirmButtonColor: '#ffc107'
+            });
+            return;
+        }
+
+        try {
+            const { blob } = await buildCurrentBinBlobAndMeta();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const baseName = (loadedExcelState.fileName || 'mailmerge_data').replace(/\.[^/.]+$/, '');
+            a.href = url;
+            a.download = `${baseName}_${Date.now()}.bin`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+
+            Swal.fire({
+                title: 'Đã xuất file .bin!',
+                text: `File ${a.download} (${(blob.size / 1024).toFixed(1)} KB) đã được tải xuống.`,
+                icon: 'success',
+                timer: 1800,
+                showConfirmButton: false
+            });
+        } catch (err) {
+            Swal.fire('Lỗi xuất file .bin!', err.message || 'Không thể đóng gói dữ liệu.', 'error');
+        }
+    }
+
+    async function deserializeDataFromBIN(event) {
+        const file = event?.target?.files?.[0];
+        if (!file) return;
+
+        try {
+            const buffer = await file.arrayBuffer();
+            const parsed = await decodeBinBufferToPayload(buffer);
+
+            if (parsed.config) {
+                if (parsed.config.filenameColumn !== undefined && document.getElementById('filenameColumn')) {
+                    document.getElementById('filenameColumn').value = parsed.config.filenameColumn;
+                }
+                if (parsed.config.exportMode && document.getElementById('exportMode')) {
+                    document.getElementById('exportMode').value = parsed.config.exportMode;
+                }
+            }
+
+            const m = parsed.excel.master;
+            const d = parsed.excel.detail || { sheetName: 'Detail', headers: [], rows: [], selectedIndices: [] };
+            loadedExcelState = {
+                fileName: parsed.excel.fileName || 'restored_data.xlsx',
+                isMasterDetail: Boolean(parsed.excel.isMasterDetail),
+                activeTab: 'master',
+                master: {
+                    sheetName: m.sheetName || 'Master',
+                    headers: m.headers || [],
+                    rows: m.rows || [],
+                    selectedIndices: new Set(m.selectedIndices || [])
+                },
+                detail: {
+                    sheetName: d.sheetName || 'Detail',
+                    headers: d.headers || [],
+                    rows: d.rows || [],
+                    selectedIndices: new Set(d.selectedIndices || [])
+                }
+            };
+
+            renderExcelRowSelector();
+
+            if (document.getElementById('dataFile')) {
+                const xlsxBlob = buildSelectedExcelBlob();
+                const restoredExcel = new File([xlsxBlob], loadedExcelState.fileName, {
+                    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                });
+                const dtExcel = new DataTransfer();
+                dtExcel.items.add(restoredExcel);
+                document.getElementById('dataFile').files = dtExcel.files;
+            }
+
+            const restoredInfo = document.getElementById('restoredTemplateInfo');
+            if (parsed.template?.dataUrl && document.getElementById('templateFile')) {
+                const res = await fetch(parsed.template.dataUrl);
+                const tplBlob = await res.blob();
+                const restoredTpl = new File([tplBlob], parsed.template.name || 'template.docx', {
+                    type: tplBlob.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                });
+                const dtTpl = new DataTransfer();
+                dtTpl.items.add(restoredTpl);
+                document.getElementById('templateFile').files = dtTpl.files;
+
+                if (restoredInfo) {
+                    restoredInfo.innerHTML = `<i class="fa-solid fa-circle-check me-1"></i>Đã khôi phục mẫu: <b>${escapeHtml(restoredTpl.name)}</b>`;
+                    restoredInfo.classList.remove('d-none');
+                }
+            } else if (restoredInfo) {
+                restoredInfo.classList.add('d-none');
+            }
+
+            Swal.fire({
+                title: 'Nạp file .bin thành công!',
+                text: `Đã khôi phục ${loadedExcelState.master.rows.length} dòng Master${loadedExcelState.isMasterDetail ? ' và ' + loadedExcelState.detail.rows.length + ' dòng Detail' : ''}.`,
+                icon: 'success',
+                timer: 1800,
+                showConfirmButton: false
+            });
+        } catch (err) {
+            Swal.fire('Lỗi nạp file .bin!', err.message || 'Không thể đọc hoặc giải mã file nhị phân .bin.', 'error');
+        } finally {
+            if (event?.target && 'value' in event.target) {
+                event.target.value = '';
+            }
+        }
+    }
+
+    async function saveCurrentBinToStore() {
+        if (!loadedExcelState || !loadedExcelState.master?.headers?.length) {
+            Swal.fire({
+                title: 'Chưa có dữ liệu!',
+                text: 'Vui lòng nạp file Excel trước khi lưu vào kho .bin.',
+                icon: 'warning',
+                confirmButtonColor: '#ffc107'
+            });
+            return;
+        }
+
+        const defaultName = (loadedExcelState.fileName || 'mailmerge_data').replace(/\.[^/.]+$/, '');
+        const { value: fileName } = await Swal.fire({
+            title: 'Đặt tên file .bin để lưu',
+            input: 'text',
+            inputValue: `${defaultName}_${new Date().toISOString().slice(0, 10)}.bin`,
+            inputPlaceholder: 'Ví dụ: Dot_ThanhToan_T12.bin',
+            showCancelButton: true,
+            confirmButtonText: 'Lưu vào kho',
+            cancelButtonText: 'Hủy',
+            confirmButtonColor: '#0f766e',
+            inputValidator: (v) => (!v || !v.trim()) ? 'Vui lòng nhập tên file!' : null
+        });
+
+        if (!fileName) return;
+        const finalName = fileName.trim().toLowerCase().endsWith('.bin') ? fileName.trim() : `${fileName.trim()}.bin`;
+
+        try {
+            const { blob, savedAt, masterCount, detailCount, templateName } = await buildCurrentBinBlobAndMeta();
+            const record = {
+                id: `bin_${Date.now()}`,
+                fileName: finalName,
+                masterCount,
+                detailCount,
+                templateName,
+                sizeBytes: blob.size,
+                savedAt,
+                blob
+            };
+
+            await idbPutBinRecord(record);
+            await refreshBinStoreTable();
+
+            Swal.fire({
+                title: 'Đã lưu vào kho!',
+                text: `File "${finalName}" (${(blob.size / 1024).toFixed(1)} KB) đã được lưu an toàn.`,
+                icon: 'success',
+                timer: 1800,
+                showConfirmButton: false
+            });
+        } catch (err) {
+            Swal.fire('Lỗi lưu kho .bin!', err.message || 'Không thể ghi vào IndexedDB.', 'error');
+        }
+    }
+
+    async function importBinFileToStore(event) {
+        const file = event?.target?.files?.[0];
+        if (!file) return;
+
+        try {
+            const buffer = await file.arrayBuffer();
+            const parsed = await decodeBinBufferToPayload(buffer);
+
+            const record = {
+                id: `bin_${Date.now()}`,
+                fileName: file.name,
+                masterCount: parsed.excel?.master?.rows?.length || 0,
+                detailCount: parsed.excel?.isMasterDetail ? (parsed.excel?.detail?.rows?.length || 0) : 0,
+                templateName: parsed.template?.name || '',
+                sizeBytes: file.size,
+                savedAt: parsed.savedAt || new Date().toISOString(),
+                blob: new Blob([buffer], { type: 'application/octet-stream' })
+            };
+
+            await idbPutBinRecord(record);
+            await refreshBinStoreTable();
+
+            Swal.fire({
+                title: 'Đã thêm vào kho!',
+                text: `Đã nhập "${file.name}" vào danh sách quản lý.`,
+                icon: 'success',
+                timer: 1600,
+                showConfirmButton: false
+            });
+        } catch (err) {
+            Swal.fire('Lỗi nhập file .bin!', err.message, 'error');
+        } finally {
+            if (event?.target) event.target.value = '';
+        }
+    }
+
+    async function loadBinFromStore(id) {
+        try {
+            const record = await idbGetBinRecordById(id);
+            if (!record || !record.blob) throw new Error('Không tìm thấy dữ liệu file .bin trong kho!');
+
+            const fakeFile = new File([record.blob], record.fileName, { type: 'application/octet-stream' });
+            await deserializeDataFromBIN({ target: { files: [fakeFile] } });
+        } catch (err) {
+            Swal.fire('Lỗi nạp file!', err.message, 'error');
+        }
+    }
+
+    async function downloadBinFromStore(id) {
+        try {
+            const record = await idbGetBinRecordById(id);
+            if (!record || !record.blob) return;
+
+            const url = URL.createObjectURL(record.blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = record.fileName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        } catch (err) {
+            Swal.fire('Lỗi tải xuống!', err.message, 'error');
+        }
+    }
+
+    async function deleteBinFromStore(id) {
+        const record = await idbGetBinRecordById(id);
+        if (!record) return;
+
+        const confirm = await Swal.fire({
+            title: 'Xóa file .bin?',
+            text: `Bạn có chắc muốn xóa "${record.fileName}" khỏi kho quản lý?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Xóa',
+            cancelButtonText: 'Hủy',
+            confirmButtonColor: '#dc3545'
+        });
+        if (!confirm.isConfirmed) return;
+
+        await idbDeleteBinRecord(id);
+        await refreshBinStoreTable();
+        Swal.fire({ title: 'Đã xóa!', icon: 'success', timer: 1200, showConfirmButton: false });
+    }
+
+    async function refreshBinStoreTable() {
+        if (!document.getElementById('dtBinStoreTable')) return;
+
+        try {
+            const records = await idbGetAllBinRecords();
+            records.sort((a, b) => new Date(b.savedAt) - new Date(a.savedAt));
+
+            if (dtBinStoreInstance) {
+                dtBinStoreInstance.destroy();
+                dtBinStoreInstance = null;
+            }
+
+            dtBinStoreInstance = $('#dtBinStoreTable').DataTable({
+                data: records,
+                pageLength: 5,
+                lengthMenu: [[5, 10, 25, -1], [5, 10, 25, 'Tất cả']],
+                order: [],
+                scrollX: true,
+                autoWidth: false,
+                language: {
+                    url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/vi.json',
+                    search: 'Tìm file .bin:',
+                    emptyTable: 'Chưa có file .bin nào trong kho. Hãy bấm "Lưu phiên vào kho (.bin)"!'
+                },
+                columns: [
+                    {
+                        data: null,
+                        className: 'text-center text-secondary',
+                        render: (d, t, r, meta) => meta.row + 1
+                    },
+                    {
+                        data: 'fileName',
+                        render: (d) => `<i class="fa-solid fa-file-zipper text-dark me-2"></i><span class="fw-semibold">${escapeHtml(d)}</span>`
+                    },
+                    {
+                        data: null,
+                        className: 'text-center text-nowrap',
+                        render: (d, t, r) => `<span class="badge bg-success">${r.masterCount || 0} M</span>` +
+                            ((r.detailCount || 0) > 0 ? ` <span class="badge bg-info text-dark">${r.detailCount} D</span>` : '')
+                    },
+                    {
+                        data: 'templateName',
+                        className: 'text-center',
+                        render: (d) => d
+                            ? `<span class="small text-primary">${escapeHtml(d)}</span>`
+                            : '<span class="small text-muted fst-italic">Không kèm</span>'
+                    },
+                    {
+                        data: 'sizeBytes',
+                        className: 'text-center font-monospace small text-nowrap',
+                        render: (d) => `${((d || 0) / 1024).toFixed(1)} KB`
+                    },
+                    {
+                        data: 'savedAt',
+                        className: 'text-center small text-nowrap',
+                        render: (d) => {
+                            if (!d) return '-';
+                            const dt = new Date(d);
+                            return isNaN(dt) ? escapeHtml(d) : dt.toLocaleString('vi-VN');
+                        }
+                    },
+                    {
+                        data: null,
+                        className: 'text-center text-nowrap',
+                        orderable: false,
+                        render: (d, t, r) => `
+                            <div class="btn-group btn-group-sm">
+                                <button type="button" class="btn btn-primary" onclick="loadBinFromStore('${r.id}')" title="Nạp dữ liệu này lên để dùng ngay">
+                                    <i class="fa-solid fa-rotate-left me-1"></i>Dùng
+                                </button>
+                                <button type="button" class="btn btn-outline-success" onclick="downloadBinFromStore('${r.id}')" title="Tải file .bin về máy">
+                                    <i class="fa-solid fa-download"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-danger" onclick="deleteBinFromStore('${r.id}')" title="Xóa khỏi kho">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>`
+                    }
+                ]
+            });
+        } catch (err) {
+            console.error('Lỗi tải Kho .bin:', err);
+        }
+    }
+    // =========================================================================
 
     async function loadTemplateList() {
         const tbody = document.getElementById('templateListTableBody');
@@ -1545,7 +2123,11 @@
         }
     });
 
-    document.addEventListener('DOMContentLoaded', loadTemplateList);
+    document.addEventListener('DOMContentLoaded', () => {
+        loadTemplateList();
+        refreshBinStoreTable();
+    });
 </script>
 </body>
 </html>
+```[cite: 5]
