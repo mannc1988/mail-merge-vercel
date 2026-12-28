@@ -132,6 +132,20 @@
             overflow-y: auto !important;
         }
 
+        /* Ẩn hoàn toàn dòng tiêu đề nhân bản (dòng trống) bên trong scrollBody khi bật scrollX: true */
+        .dataTables_wrapper .dataTables_scrollBody thead tr {
+            visibility: collapse !important;
+        }
+        .dataTables_wrapper .dataTables_scrollBody thead th,
+        .dataTables_wrapper .dataTables_scrollBody thead td {
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            border-top: none !important;
+            border-bottom: none !important;
+            height: 0 !important;
+            line-height: 0 !important;
+        }
+
         /* Bỏ bo góc & viền kép bên trong bảng con để không bị cắt 2 khúc */
         table.dataTable {
             margin: 0 !important;
