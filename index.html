@@ -287,9 +287,11 @@
                         <div>
                             <h6 class="fw-bold text-dark mb-0">
                                 <i class="fa-solid fa-list-check text-success me-2"></i>Chọn Dòng Dữ Liệu Từ Excel
+                                <i class="fa-solid fa-circle-question text-info help-icon ms-1" onclick="showHelp('row_selector')" title="Hướng dẫn chọn dòng, sửa tạm &amp; đồng bộ Master - Detail"></i>
                                 <span class="badge bg-success ms-1" id="selectedMasterCountBadge">Master: 0/0</span>
                                 <span class="badge bg-info text-dark ms-1 d-none" id="selectedDetailCountBadge">Detail: 0/0</span>
                             </h6>
+
                             <small class="text-muted" id="excelSheetInfoText">Chỉ các dòng được tích chọn mới được trộn hoặc lưu xuống ổ cứng.</small>
                         </div>
                         <div class="d-flex flex-wrap gap-2">
@@ -514,7 +516,16 @@
             'merge': {
                 title: '💡 Quy Trình Trộn Dữ Liệu',
                 html: '1. Chọn file Excel dữ liệu (tự nhận diện 2 sheet <code>Master</code> & <code>Detail</code>).<br>2. Tích chọn (hoặc sửa tạm) các dòng cần trộn ở bảng bên dưới.<br>3. (Tùy chọn) Chọn file Word mẫu nếu không dùng mẫu lưu sẵn trên server.<br>4. Nhấn <b>Thực Hiện Trộn Dữ Liệu</b>.'
-            }
+            },
+            'row_selector': {
+                title: '💡 Chọn Dòng, Sửa Tạm & Lưu Phiên Excel',
+    html: '• <b>Chọn / Bỏ chọn dòng:</b> Chỉ các dòng được tích chọn mới được đưa vào file trộn Word hoặc lưu xuống HDD.<br>' +
+          '• <b>Đồng bộ Master & Detail:</b> Khi làm việc ở chế độ 2 sheet, tích hoặc bỏ tích 1 dòng ở tab <code>Master</code> sẽ <b>tự động đồng bộ</b> toàn bộ các dòng tương ứng bên tab <code>Detail</code> theo cột <code>MaPhieu</code>.<br>' +
+          '• <b>Sửa Excel tạm:</b> Bấm nút này để chỉnh sửa trực tiếp từng ô ngay trên trình duyệt, thêm dòng mới hoặc xóa dòng (không làm thay đổi file gốc trên máy). Bấm <b>Xong sửa tạm</b> để hoàn tất.<br>' +
+          '• <b>Tải Excel đã sửa:</b> Xuất lại tệp <code>.xlsx</code> mới chỉ gồm các dòng đã chọn cùng nội dung bạn vừa sửa tạm.<br>' +
+          '• <b>Lưu dữ liệu & mẫu (.json):</b> Đóng gói toàn bộ dòng <code>Master</code>, <code>Detail</code> đã chọn (kèm dữ liệu vừa sửa tạm) và tệp Word mẫu ra 1 file <code>.json</code> để lần sau mở lại nguyên trạng.'
+},
+
         };
 
         if (helps[topic]) {
