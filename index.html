@@ -860,10 +860,13 @@
             a.remove();
             URL.revokeObjectURL(url);
 
+                        Swal.hideLoading();
             Swal.fire({
                 title: 'Đã Lưu Xuống HDD!',
                 text: `Đã lưu ${selectedMasterRows.length} dòng Master${loadedExcelState.isMasterDetail ? ', ' + selectedDetailRows.length + ' dòng Detail' : ''}${templatePayload ? ' và tệp mẫu ' + templatePayload.fileName : ''}.`,
                 icon: 'success',
+                showConfirmButton: true,
+                confirmButtonText: 'OK',
                 confirmButtonColor: '#198754'
             });
         } catch (err) {
