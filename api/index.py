@@ -9,7 +9,7 @@ import requests
 from datetime import datetime, date
 from pathlib import Path
 from typing import Optional, Any
-from fastapi import FastAPI, File, UploadFile, Form, HTTPException
+from fastapi import FastAPI, File, UploadFile, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from spire.doc import Document as SpireDocument, FileFormat as SpireFileFormat
@@ -566,3 +566,109 @@ async def merge_files(
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Lỗi xử lý Mail Merge: {str(e)}")
+
+
+# ==========================================================
+# SERVER-SIDE DATATABLES PLUGIN (PHÂN TRANG, TÌM KIẾM, SẮP XẾP)
+# ==========================================================
+@app.post("/api/datatable/preview")
+async def datatable_preview(
+    request: Request,
+    data_file: UploadFile = File(...),
+    sheet_name: Optional[str] = Form(None)
+):
+    """
+    Endpoint phục vụ jQuery DataTables (serverSide: true)
+    Hỗ trợ: phân trang (start, length), tìm kiếm (search[value]), sắp xếp (order[0][column/dir])
+    """
+    if not data_file.filename.lower().endswith(".xlsx"):
+        raise HTTPException(status_code=400, detail="Tệp dữ liệu phải có định dạng .xlsx")
+
+    form = await request.form()
+
+    def get_int(key: str, default: int) -> int:
+        try:
+            return int(form.get(key, default))
+        except (TypeError, ValueError):
+            return default
+
+    draw = get_int("draw", 1)
+    start = max(0, get_int("start", 0))
+    length = get_int("length", 10)
+    search_val = clean_str(form.get("search[value]", "")).lower()
+
+    order_col_idx = get_int("order[0][column]", -1)
+    order_dir = clean_str(form.get("order[0][dir]", "asc")).lower()
+    order_col_name = clean_str(form.get(f"columns[{order_col_idx}][data]", "")) if order_col_idx >= 0 else ""
+
+    try:
+        file_bytes = await data_file.read()
+        wb = openpyxl.load_workbook(io.BytesIO(file_bytes), data_only=True)
+
+        # Chọn sheet: ưu tiên tham số truyền lên -> 'Master' -> sheet đầu tiên
+        sheet_names_lower = {s.lower(): s for s in wb.sheetnames}
+        if sheet_name and sheet_name.lower() in sheet_names_lower:
+            ws = wb[sheet_names_lower[sheet_name.lower()]]
+        elif "master" in sheet_names_lower:
+            ws = wb[sheet_names_lower["master"]]
+        else:
+            ws = wb.active
+
+        raw_rows = sheet_to_dicts(ws)
+        records_total = len(raw_rows)
+
+        # Định dạng dữ liệu hiển thị (giữ đúng chuẩn VN / ngày tháng)
+        formatted_rows = []
+        for row in raw_rows:
+            num_fmt = clean_str(row.get("DauPhanCachPhanNghin", "VN")).upper() or "VN"
+            formatted_rows.append({
+                k: format_cell_value(v, num_fmt) for k, v in row.items()
+            })
+
+        # 1. Tìm kiếm (Search)
+        if search_val:
+            filtered_rows = [
+                r for r in formatted_rows
+                if any(search_val in str(v).lower() for v in r.values())
+            ]
+        else:
+            filtered_rows = formatted_rows
+
+        records_filtered = len(filtered_rows)
+
+        # 2. Sắp xếp (Sort)
+        if order_col_name and filtered_rows and order_col_name in filtered_rows[0]:
+            def sort_key(r):
+                val = clean_str(r.get(order_col_name, ""))
+                num_candidate = val.replace(".", "").replace(",", ".")
+                try:
+                    return (0, float(num_candidate))
+                except ValueError:
+                    return (1, val.lower())
+
+            filtered_rows.sort(key=sort_key, reverse=(order_dir == "desc"))
+
+        # 3. Phân trang (Pagination)
+        if length == -1:
+            paged_data = filtered_rows
+        else:
+            paged_data = filtered_rows[start:start + length]
+
+        columns = list(formatted_rows[0].keys()) if formatted_rows else []
+
+        return {
+            "draw": draw,
+            "recordsTotal": records_total,
+            "recordsFiltered": records_filtered,
+            "columns": columns,
+            "data": paged_data
+        }
+
+    except Exception as e:
+        return {
+            "draw": draw,
+            "recordsTotal": 0,
+            "recordsFiltered": 0,
+            "data": [],
+            "error": f"Lỗi đọc Excel cho DataTables: {str(e)}"
+        }
