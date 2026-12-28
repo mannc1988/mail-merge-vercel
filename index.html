@@ -13,19 +13,34 @@
     <!-- SweetAlert2 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
     <style>
-        body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        
+        body {
+            background: #f0f4f8;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            color: #1e293b;
+        }
+
+        .hero-banner {
+            background: linear-gradient(135deg, #065f46 0%, #059669 55%, #10b981 100%);
+            color: #ffffff;
+            border-radius: 16px;
+            padding: 28px 32px;
+            box-shadow: 0 10px 28px rgba(5, 150, 105, 0.22);
+        }
+
         .session-card {
             background: #ffffff;
-            border: none;
-            border-radius: 12px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
             overflow: hidden;
-            transition: all 0.3s ease;
+            transition: box-shadow 0.25s ease;
+        }
+        .session-card:hover {
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
         }
         .session-header {
             background: #ffffff;
-            padding: 16px 24px;
+            padding: 15px 22px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -37,8 +52,8 @@
         .btn-toggle-session {
             background: #f1f5f9;
             border: none;
-            color: #64748b;
-            font-size: 0.9rem;
+            color: #475569;
+            font-size: 0.85rem;
             width: 34px;
             height: 34px;
             border-radius: 50%;
@@ -47,33 +62,84 @@
             justify-content: center;
             transition: all 0.2s;
         }
-        .btn-toggle-session:hover { background: #e2e8f0; color: #1e293b; }
+        .btn-toggle-session:hover { background: #e2e8f0; color: #0f172a; }
 
-        .upload-box { border: 2px dashed #cbd5e1; border-radius: 8px; padding: 20px; text-align: center; background-color: #f8fafc; transition: all 0.3s; }
-        .upload-box:hover { border-color: #198754; background-color: #f0fdf4; }
-        .badge-special { font-size: 0.8rem; margin-right: 4px; }
+        .upload-box {
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 22px 18px;
+            text-align: center;
+            background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+            transition: all 0.25s ease;
+        }
+        .upload-box:hover {
+            border-color: #10b981;
+            background: #ecfdf5;
+        }
+
+        .badge-special { font-size: 0.78rem; padding: 5px 10px; border-radius: 999px; }
         .help-icon { cursor: pointer; transition: transform 0.2s; }
         .help-icon:hover { transform: scale(1.2); }
 
-        /* Ô sửa Excel tạm trên trình duyệt */
+        /* Khu vực bảng DataTables sửa Excel tạm */
+        .excel-editor-box {
+            border: 1px solid #dbeafe;
+            border-radius: 12px;
+            background: #ffffff;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+        }
+        .nav-tabs .nav-link {
+            font-weight: 600;
+            color: #475569;
+            border-radius: 8px 8px 0 0;
+        }
+        .nav-tabs .nav-link.active {
+            color: #047857;
+            border-top: 3px solid #10b981;
+            background-color: #fff;
+        }
+        table.dataTable thead th {
+            background-color: #0f766e !important;
+            color: #ffffff !important;
+            vertical-align: middle;
+            white-space: nowrap;
+            font-size: 0.82rem;
+            border-color: #115e59 !important;
+        }
+        table.dataTable tbody td {
+            vertical-align: middle;
+            font-size: 0.84rem;
+        }
         td.editable-cell {
             background-color: #fffbeb !important;
             cursor: text;
             outline: 1px dashed #f59e0b;
+            outline-offset: -2px;
+            min-width: 90px;
         }
         td.editable-cell:focus {
             background-color: #fef3c7 !important;
             outline: 2px solid #d97706;
+            outline-offset: -2px;
         }
-        
+        .dataTables_wrapper .dataTables_filter input {
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            padding: 4px 10px;
+        }
+        .dataTables_wrapper .dataTables_length select {
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+        }
+
         /* Container xem trước */
-        #docPreviewContainer { 
-            min-height: 400px; 
-            max-height: 650px; 
-            overflow-y: auto; 
-            padding: 20px; 
-            background: #787878; 
-            border-radius: 8px; 
+        #docPreviewContainer {
+            min-height: 400px;
+            max-height: 650px;
+            overflow-y: auto;
+            padding: 20px;
+            background: #64748b;
+            border-radius: 8px;
             display: flex;
             justify-content: center;
             align-items: flex-start;
@@ -92,35 +158,40 @@
             border-radius: 4px;
         }
         .docx-wrapper {
-            background: #787878 !important;
+            background: #64748b !important;
             padding: 20px !important;
             width: 100%;
         }
         .docx-wrapper > section.docx {
             background: white !important;
-            box-shadow: 0 0 10px rgba(0,0,0,0.3) !important;
+            box-shadow: 0 0 12px rgba(0,0,0,0.3) !important;
             margin: 0 auto 20px auto !important;
         }
     </style>
 </head>
 <body>
 
-<div class="container py-5">
-    <!-- Header -->
-    <div class="text-center mb-4">
-        <h2 class="fw-bold text-success"><i class="fa-solid fa-file-excel me-2"></i>Trộn Biểu Mẫu Word & Excel</h2>
-        <p class="text-muted">Hỗ trợ định dạng & xem trước Inline: 
-            <span class="badge bg-primary badge-special">BieuMau</span>
-            <span class="badge bg-warning text-dark badge-special">TrangThai</span>
-            <span class="badge bg-info text-dark badge-special">DauPhanCachPhanNghin (VN/US)</span>
-        </p>
-
-        <!-- Nút Điều Khiển Nhanh -->
-        <div class="d-flex justify-content-center gap-2 mt-3">
-            <button type="button" class="btn btn-sm btn-outline-secondary shadow-sm" onclick="expandAllSessions()">
+<div class="container-xl py-4">
+    <!-- Hero Banner -->
+    <div class="hero-banner mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="fa-solid fa-file-excel me-2"></i>Trộn Biểu Mẫu Word &amp; Excel
+            </h2>
+            <p class="mb-2 opacity-90 small">
+                Hỗ trợ 2 sheet <strong>Master / Detail</strong>, chỉnh sửa trực tiếp bằng <strong>DataTables</strong> &amp; lưu phiên JSON
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <span class="badge bg-light text-dark badge-special"><i class="fa-solid fa-file-word text-primary me-1"></i>BieuMau</span>
+                <span class="badge bg-warning text-dark badge-special"><i class="fa-solid fa-toggle-on me-1"></i>TrangThai</span>
+                <span class="badge bg-info text-dark badge-special"><i class="fa-solid fa-calculator me-1"></i>DauPhanCachPhanNghin (VN/US)</span>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-light text-success fw-semibold shadow-sm" onclick="expandAllSessions()">
                 <i class="fa-solid fa-angles-down me-1"></i>Mở rộng tất cả
             </button>
-            <button type="button" class="btn btn-sm btn-outline-secondary shadow-sm" onclick="collapseAllSessions()">
+            <button type="button" class="btn btn-sm btn-outline-light fw-semibold" onclick="collapseAllSessions()">
                 <i class="fa-solid fa-angles-up me-1"></i>Thu nhỏ tất cả
             </button>
         </div>
@@ -132,7 +203,7 @@
             <div class="d-flex align-items-center gap-2">
                 <i class="fa-solid fa-download text-success fs-5"></i>
                 <h6 class="fw-bold mb-0 text-dark">
-                    Tải Tệp Mẫu Tham Khảo
+                    1. Tải Tệp Mẫu Tham Khảo
                     <i class="fa-solid fa-circle-question text-info help-icon ms-1" onclick="event.stopPropagation(); showHelp('sample')" title="Xem hướng dẫn tệp mẫu"></i>
                 </h6>
             </div>
@@ -144,10 +215,10 @@
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <small class="text-muted">Tải về tệp mẫu Word và Excel chuẩn để làm dữ liệu thử nghiệm.</small>
                 <div class="d-flex gap-2">
-                    <button type="button" onclick="downloadSample('template')" class="btn btn-outline-primary btn-sm">
+                    <button type="button" onclick="downloadSample('template')" class="btn btn-outline-primary btn-sm rounded-pill px-3">
                         <i class="fa-solid fa-file-word me-1"></i>Tải Word Mẫu (.docx)
                     </button>
-                    <button type="button" onclick="downloadSample('excel')" class="btn btn-outline-success btn-sm">
+                    <button type="button" onclick="downloadSample('excel')" class="btn btn-outline-success btn-sm rounded-pill px-3">
                         <i class="fa-solid fa-file-excel me-1"></i>Tải Excel Mẫu (.xlsx)
                     </button>
                 </div>
@@ -160,10 +231,10 @@
         <div class="session-header" onclick="toggleSession('sec-upload')">
             <div class="d-flex align-items-center gap-2">
                 <i class="fa-solid fa-cloud-arrow-up text-primary fs-5"></i>
-                <h5 class="fw-bold mb-0 text-primary">
-                    Tải Lên Biểu Mẫu Mới (Lưu Vào GitHub)
+                <h6 class="fw-bold mb-0 text-primary">
+                    2. Tải Lên Biểu Mẫu Mới (Lưu Vào GitHub)
                     <i class="fa-solid fa-circle-question text-info help-icon ms-1" onclick="event.stopPropagation(); showHelp('upload_github')" title="Gợi ý chức năng"></i>
-                </h5>
+                </h6>
             </div>
             <button type="button" class="btn-toggle-session" id="btn-toggle-sec-upload" title="Thu nhỏ / Mở rộng">
                 <i class="fa-solid fa-chevron-up"></i>
@@ -182,7 +253,7 @@
                         <small class="text-muted d-block mt-1">Tệp Word <code>.docx</code> sẽ được lưu vĩnh viễn vào thư mục <code>templates/</code> trên GitHub.</small>
                     </div>
                     <div class="col-md-4">
-                        <button type="submit" id="uploadBtn" class="btn btn-primary w-100">
+                        <button type="submit" id="uploadBtn" class="btn btn-primary w-100 fw-semibold">
                             <i class="fa-solid fa-upload me-2"></i>Lưu Biểu Mẫu Lên GitHub
                         </button>
                     </div>
@@ -196,13 +267,13 @@
         <div class="session-header" onclick="toggleSession('sec-list')">
             <div class="d-flex align-items-center gap-2">
                 <i class="fa-solid fa-folder-open text-warning fs-5"></i>
-                <h5 class="fw-bold mb-0 text-dark">
-                    Danh Sách Biểu Mẫu Hệ Thống
+                <h6 class="fw-bold mb-0 text-dark">
+                    3. Danh Sách Biểu Mẫu Hệ Thống
                     <i class="fa-solid fa-circle-question text-info help-icon ms-1" onclick="event.stopPropagation(); showHelp('list_templates')" title="Gợi ý chức năng"></i>
-                </h5>
+                </h6>
             </div>
             <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-sm btn-outline-primary me-2" onclick="event.stopPropagation(); loadTemplateList()">
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 me-2" onclick="event.stopPropagation(); loadTemplateList()">
                     <i class="fa-solid fa-rotate me-1"></i>Làm mới
                 </button>
                 <button type="button" class="btn-toggle-session" id="btn-toggle-sec-list" title="Thu nhỏ / Mở rộng">
@@ -215,7 +286,7 @@
                 <table class="table table-hover align-middle border mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th style="width: 50px;">STT</th>
+                            <th style="width: 55px;" class="text-center">STT</th>
                             <th>Tên Biểu Mẫu (.docx)</th>
                             <th class="text-center" style="width: 220px;">Thao Tác</th>
                         </tr>
@@ -237,10 +308,10 @@
         <div class="session-header" onclick="toggleSession('sec-merge')">
             <div class="d-flex align-items-center gap-2">
                 <i class="fa-solid fa-gears text-success fs-5"></i>
-                <h5 class="fw-bold mb-0 text-success">
-                    Trộn Dữ Liệu Mail Merge
+                <h6 class="fw-bold mb-0 text-success">
+                    4. Trộn Dữ Liệu Mail Merge
                     <i class="fa-solid fa-circle-question text-info help-icon ms-1" onclick="event.stopPropagation(); showHelp('merge')" title="Gợi ý cách trộn dữ liệu"></i>
-                </h5>
+                </h6>
             </div>
             <button type="button" class="btn-toggle-session" id="btn-toggle-sec-merge" title="Thu nhỏ / Mở rộng">
                 <i class="fa-solid fa-chevron-up"></i>
@@ -258,7 +329,7 @@
                         <div class="upload-box">
                             <i class="fa-solid fa-file-csv fa-2x text-success mb-2"></i>
                             <input type="file" id="dataFile" accept=".xlsx" class="form-control mb-2" />
-                            <button type="button" class="btn btn-sm btn-outline-success" onclick="previewSelectedFile('dataFile')">
+                            <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3" onclick="previewSelectedFile('dataFile')">
                                 <i class="fa-solid fa-eye me-1"></i>Xem Trước Excel Inline
                             </button>
                         </div>
@@ -273,7 +344,7 @@
                         <div class="upload-box">
                             <i class="fa-solid fa-file-word fa-2x text-primary mb-2"></i>
                             <input type="file" id="templateFile" accept=".docx" class="form-control mb-2" />
-                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="previewSelectedFile('templateFile')">
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="previewSelectedFile('templateFile')">
                                 <i class="fa-solid fa-eye me-1"></i>Xem Trước Word Inline
                             </button>
                             <div id="restoredTemplateInfo" class="small text-primary mt-2 d-none"></div>
@@ -281,43 +352,42 @@
                     </div>
                 </div>
 
-                <!-- Bảng Chọn Dòng Từ Excel & Sửa Tạm (Hỗ trợ 2 sheet Master & Detail hoặc 1 sheet cũ) -->
-                <div id="excelRowSelectorContainer" class="mb-4 p-3 border rounded bg-white shadow-sm d-none">
+                <!-- Bảng Chọn Dòng Từ Excel & Sửa Tạm bằng DataTables Plugin -->
+                <div id="excelRowSelectorContainer" class="excel-editor-box mb-4 p-3 d-none">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                         <div>
-                            <h6 class="fw-bold text-dark mb-0">
-                                <i class="fa-solid fa-list-check text-success me-2"></i>Chọn Dòng Dữ Liệu Từ Excel
+                            <h6 class="fw-bold text-dark mb-1">
+                                <i class="fa-solid fa-list-check text-success me-2"></i>Chọn &amp; Sửa Dòng Dữ Liệu Từ Excel (DataTables)
                                 <i class="fa-solid fa-circle-question text-info help-icon ms-1" onclick="showHelp('row_selector')" title="Hướng dẫn chọn dòng, sửa tạm &amp; đồng bộ Master - Detail"></i>
                                 <span class="badge bg-success ms-1" id="selectedMasterCountBadge">Master: 0/0</span>
                                 <span class="badge bg-info text-dark ms-1 d-none" id="selectedDetailCountBadge">Detail: 0/0</span>
                             </h6>
-
                             <small class="text-muted" id="excelSheetInfoText">Chỉ các dòng được tích chọn mới được trộn hoặc lưu xuống ổ cứng.</small>
                         </div>
                         <div class="d-flex flex-wrap gap-2">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleAllCurrentTabRows(true)">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleAllCurrentTabRows(true)" title="Tích chọn toàn bộ các dòng ở tab hiện tại">
                                 <i class="fa-solid fa-check-double me-1"></i>Chọn tất cả
                             </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleAllCurrentTabRows(false)">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleAllCurrentTabRows(false)" title="Bỏ chọn toàn bộ các dòng ở tab hiện tại">
                                 <i class="fa-regular fa-square me-1"></i>Bỏ chọn
                             </button>
-                            <button type="button" id="btnToggleEditExcel" class="btn btn-sm btn-outline-warning text-dark" onclick="toggleExcelEditMode()">
+                            <button type="button" id="btnToggleEditExcel" class="btn btn-sm btn-outline-warning text-dark" onclick="toggleExcelEditMode()" title="Bật/tắt chế độ sửa trực tiếp từng ô, thêm hoặc xóa dòng tạm">
                                 <i class="fa-solid fa-pen-to-square me-1"></i>Sửa Excel tạm
                             </button>
-                            <button type="button" id="btnAddExcelRow" class="btn btn-sm btn-outline-success d-none" onclick="addTempExcelRow()">
+                            <button type="button" id="btnAddExcelRow" class="btn btn-sm btn-outline-success d-none" onclick="addTempExcelRow()" title="Thêm 1 dòng trống mới vào cuối tab hiện tại">
                                 <i class="fa-solid fa-plus me-1"></i>Thêm dòng
                             </button>
-                            <button type="button" class="btn btn-sm btn-outline-dark" onclick="downloadEditedExcel()">
+                            <button type="button" class="btn btn-sm btn-outline-dark" onclick="downloadEditedExcel()" title="Tải về file Excel (.xlsx) gồm các dòng đã chọn và nội dung vừa sửa">
                                 <i class="fa-solid fa-file-arrow-down me-1"></i>Tải Excel đã sửa
                             </button>
-                            <button type="button" class="btn btn-sm btn-primary" onclick="serializeSessionToHDD()">
+                            <button type="button" class="btn btn-sm btn-primary" onclick="serializeSessionToHDD()" title="Lưu các dòng Master/Detail đã chọn và tệp Word mẫu ra file .json">
                                 <i class="fa-solid fa-floppy-disk me-1"></i>Lưu dữ liệu &amp; mẫu (.json)
                             </button>
                         </div>
                     </div>
 
                     <!-- Tabs chuyển đổi Master / Detail -->
-                    <ul class="nav nav-tabs mb-2" id="excelSheetTabs" role="tablist">
+                    <ul class="nav nav-tabs mb-3" id="excelSheetTabs" role="tablist">
                         <li class="nav-item" role="presentation">
                             <button class="nav-link active fw-semibold" id="tab-master-btn" type="button" onclick="switchExcelTab('master')">
                                 <i class="fa-solid fa-table me-1"></i><span id="tabMasterLabel">Master</span>
@@ -330,43 +400,34 @@
                         </li>
                     </ul>
 
-                    <div class="row g-2 mb-2 align-items-center">
-                        <div class="col-md-5">
-                            <div class="input-group input-group-sm">
-                                <span class="input-group-text bg-light"><i class="fa-solid fa-magnifying-glass"></i></span>
-                                <input type="text" id="excelRowSearchInput" class="form-control" placeholder="Tìm nhanh trong tab hiện tại..." oninput="filterExcelSelectorRows()">
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Pane Master -->
-                    <div id="paneMasterTable" class="table-responsive" style="max-height: 320px; overflow-y: auto;">
-                        <table class="table table-sm table-bordered table-hover align-middle mb-0">
-                            <thead class="table-light sticky-top" id="excelMasterThead"></thead>
-                            <tbody id="excelMasterTbody"></tbody>
+                    <!-- Pane Master DataTable -->
+                    <div id="paneMasterTable">
+                        <table id="dtMasterTable" class="table table-sm table-bordered table-hover align-middle w-100">
+                            <thead></thead>
+                            <tbody></tbody>
                         </table>
                     </div>
 
-                    <!-- Pane Detail -->
-                    <div id="paneDetailTable" class="table-responsive d-none" style="max-height: 320px; overflow-y: auto;">
-                        <table class="table table-sm table-bordered table-hover align-middle mb-0">
-                            <thead class="table-light sticky-top" id="excelDetailThead"></thead>
-                            <tbody id="excelDetailTbody"></tbody>
+                    <!-- Pane Detail DataTable -->
+                    <div id="paneDetailTable" class="d-none">
+                        <table id="dtDetailTable" class="table table-sm table-bordered table-hover align-middle w-100">
+                            <thead></thead>
+                            <tbody></tbody>
                         </table>
                     </div>
                 </div>
 
                 <!-- Thanh Lưu / Khôi Phục Phiên Làm Việc Xuống HDD -->
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 p-3 rounded border border-primary-subtle bg-primary-subtle bg-opacity-25">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 p-3 rounded-3 border border-primary-subtle bg-primary-subtle bg-opacity-25">
                     <div class="small text-dark">
                         <i class="fa-solid fa-hard-drive text-primary me-1"></i>
                         <strong>Lưu / Khôi phục phiên (HDD):</strong> Lưu dữ liệu các dòng đã chọn (<code>Master</code> &amp; <code>Detail</code>) &amp; tệp Word mẫu ra 1 file <code>.json</code> để lần sau mở lại nguyên trạng.
                     </div>
                     <div class="d-flex flex-wrap gap-2">
-                        <button type="button" class="btn btn-sm btn-outline-primary bg-white" onclick="serializeSessionToHDD()">
+                        <button type="button" class="btn btn-sm btn-outline-primary bg-white rounded-pill px-3" onclick="serializeSessionToHDD()">
                             <i class="fa-solid fa-download me-1"></i>Lưu xuống HDD (.json)
                         </button>
-                        <label for="restoreSessionFile" class="btn btn-sm btn-primary mb-0">
+                        <label for="restoreSessionFile" class="btn btn-sm btn-primary rounded-pill px-3 mb-0">
                             <i class="fa-solid fa-upload me-1"></i>Khôi phục từ HDD (.json)
                         </label>
                         <input type="file" id="restoreSessionFile" accept=".json" class="d-none" onchange="restoreSessionFromHDD(event)">
@@ -374,7 +435,7 @@
                 </div>
 
                 <!-- Configurations -->
-                <div class="row g-3 mb-4 bg-light p-3 rounded">
+                <div class="row g-3 mb-4 bg-light p-3 rounded-3 border">
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">
                             <i class="fa-solid fa-signature me-2"></i>Cột Excel dùng đặt tên file:
@@ -396,7 +457,7 @@
 
                 <!-- Submit Button -->
                 <div class="text-center">
-                    <button type="submit" id="submitBtn" class="btn btn-success btn-lg px-5 shadow-sm">
+                    <button type="submit" id="submitBtn" class="btn btn-success btn-lg rounded-pill px-5 shadow">
                         <i class="fa-solid fa-gears me-2"></i>Thực Hiện Trộn Dữ Liệu
                     </button>
                 </div>
@@ -408,7 +469,7 @@
 <!-- Modal Xem Trước Trực Tiếp Layout Gốc -->
 <div class="modal fade" id="filePreviewModal" tabindex="-1" aria-labelledby="filePreviewModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered">
-        <div class="modal-content">
+        <div class="modal-content rounded-4 overflow-hidden border-0 shadow-lg">
             <div class="modal-header bg-success text-white">
                 <h5 class="modal-title fw-bold" id="filePreviewModalLabel"><i class="fa-solid fa-eye me-2"></i>Xem Trước Nội Dung Tệp Gốc</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -416,16 +477,18 @@
             <div class="modal-body p-3">
                 <div id="docPreviewContainer"></div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Đóng</button>
             </div>
         </div>
     </div>
 </div>
 
 <!-- JS Libraries -->
-<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
@@ -445,12 +508,16 @@
         detail: { sheetName: 'Detail', headers: [], rows: [], selectedIndices: new Set() }
     };
 
+    // DataTable instances
+    let dtMasterInstance = null;
+    let dtDetailInstance = null;
+
     // Trạng thái bật/tắt sửa Excel tạm trên trình duyệt
     let isExcelEditMode = false;
 
     function getApiUrl(endpoint) {
-        return window.location.hostname.includes('github.io') 
-            ? `https://mail-merge-vercel.vercel.app${endpoint}` 
+        return window.location.hostname.includes('github.io')
+            ? `https://mail-merge-vercel.vercel.app${endpoint}`
             : endpoint;
     }
 
@@ -465,12 +532,22 @@
         } else {
             sessionBody.classList.add('show');
             if (btnIcon) { btnIcon.classList.remove('fa-chevron-down'); btnIcon.classList.add('fa-chevron-up'); }
+            if (sessionId === 'sec-merge') {
+                setTimeout(() => {
+                    if (dtMasterInstance) dtMasterInstance.columns.adjust();
+                    if (dtDetailInstance) dtDetailInstance.columns.adjust();
+                }, 150);
+            }
         }
     }
 
     function expandAllSessions() {
         document.querySelectorAll('.session-body').forEach(body => body.classList.add('show'));
         document.querySelectorAll('.btn-toggle-session i').forEach(icon => { icon.classList.remove('fa-chevron-down'); icon.classList.add('fa-chevron-up'); });
+        setTimeout(() => {
+            if (dtMasterInstance) dtMasterInstance.columns.adjust();
+            if (dtDetailInstance) dtDetailInstance.columns.adjust();
+        }, 150);
     }
 
     function collapseAllSessions() {
@@ -500,6 +577,14 @@
                       '• <b>Cột TrangThai:</b> Bỏ qua dòng nếu để <code>Ẩn</code>, <code>Draft</code>, <code>0</code>.<br>' +
                       '• <b>Cột DauPhanCachPhanNghin:</b> Điền <code>VN</code> (15.000.000,75) hoặc <code>US</code> (15,000,000.75).'
             },
+            'row_selector': {
+                title: '💡 Chọn Dòng, Sửa Tạm (DataTables) & Lưu Phiên Excel',
+                html: '• <b>Chọn / Bỏ chọn dòng:</b> Chỉ các dòng được tích chọn mới được đưa vào file trộn Word hoặc lưu xuống HDD.<br>' +
+                      '• <b>Đồng bộ Master & Detail:</b> Tích hoặc bỏ tích 1 dòng ở tab <code>Master</code> sẽ <b>tự động đồng bộ</b> toàn bộ các dòng tương ứng bên tab <code>Detail</code> theo cột <code>MaPhieu</code>.<br>' +
+                      '• <b>Sửa Excel tạm:</b> Bấm nút này để chỉnh sửa trực tiếp từng ô ngay trong bảng DataTables, thêm dòng mới hoặc xóa dòng (không làm thay đổi file gốc trên máy). Bấm <b>Xong sửa tạm</b> để hoàn tất.<br>' +
+                      '• <b>Tải Excel đã sửa:</b> Xuất lại tệp <code>.xlsx</code> mới chỉ gồm các dòng đã chọn cùng nội dung bạn vừa sửa tạm.<br>' +
+                      '• <b>Lưu dữ liệu & mẫu (.json):</b> Đóng gói toàn bộ dòng <code>Master</code>, <code>Detail</code> đã chọn (kèm dữ liệu vừa sửa tạm) và tệp Word mẫu ra 1 file <code>.json</code> để lần sau mở lại nguyên trạng.'
+            },
             'custom_word': {
                 title: '💡 Biểu Mẫu Word Tùy Chỉnh',
                 html: 'Nếu bạn tải lên 1 tệp Word ở ô này, hệ thống sẽ <b>ưu tiên dùng biểu mẫu này</b> cho tất cả các dòng dữ liệu trong file Excel (bỏ qua cột <code>BieuMau</code> trong Excel).'
@@ -515,17 +600,8 @@
             },
             'merge': {
                 title: '💡 Quy Trình Trộn Dữ Liệu',
-                html: '1. Chọn file Excel dữ liệu (tự nhận diện 2 sheet <code>Master</code> & <code>Detail</code>).<br>2. Tích chọn (hoặc sửa tạm) các dòng cần trộn ở bảng bên dưới.<br>3. (Tùy chọn) Chọn file Word mẫu nếu không dùng mẫu lưu sẵn trên server.<br>4. Nhấn <b>Thực Hiện Trộn Dữ Liệu</b>.'
-            },
-            'row_selector': {
-                title: '💡 Chọn Dòng, Sửa Tạm & Lưu Phiên Excel',
-    html: '• <b>Chọn / Bỏ chọn dòng:</b> Chỉ các dòng được tích chọn mới được đưa vào file trộn Word hoặc lưu xuống HDD.<br>' +
-          '• <b>Đồng bộ Master & Detail:</b> Khi làm việc ở chế độ 2 sheet, tích hoặc bỏ tích 1 dòng ở tab <code>Master</code> sẽ <b>tự động đồng bộ</b> toàn bộ các dòng tương ứng bên tab <code>Detail</code> theo cột <code>MaPhieu</code>.<br>' +
-          '• <b>Sửa Excel tạm:</b> Bấm nút này để chỉnh sửa trực tiếp từng ô ngay trên trình duyệt, thêm dòng mới hoặc xóa dòng (không làm thay đổi file gốc trên máy). Bấm <b>Xong sửa tạm</b> để hoàn tất.<br>' +
-          '• <b>Tải Excel đã sửa:</b> Xuất lại tệp <code>.xlsx</code> mới chỉ gồm các dòng đã chọn cùng nội dung bạn vừa sửa tạm.<br>' +
-          '• <b>Lưu dữ liệu & mẫu (.json):</b> Đóng gói toàn bộ dòng <code>Master</code>, <code>Detail</code> đã chọn (kèm dữ liệu vừa sửa tạm) và tệp Word mẫu ra 1 file <code>.json</code> để lần sau mở lại nguyên trạng.'
-},
-
+                html: '1. Chọn file Excel dữ liệu (tự nhận diện 2 sheet <code>Master</code> & <code>Detail</code>).<br>2. Tích chọn (hoặc sửa tạm) các dòng cần trộn ở bảng DataTables bên dưới.<br>3. (Tùy chọn) Chọn file Word mẫu nếu không dùng mẫu lưu sẵn trên server.<br>4. Nhấn <b>Thực Hiện Trộn Dữ Liệu</b>.'
+            }
         };
 
         if (helps[topic]) {
@@ -534,12 +610,12 @@
                 html: `<div class="text-start">${helps[topic].html}</div>`,
                 icon: 'info',
                 confirmButtonText: 'Đã hiểu',
-                confirmButtonColor: '#198754'
+                confirmButtonColor: '#059669'
             });
         }
     }
 
-    // ==================== ĐỌC 2 SHEET MASTER & DETAIL / SỬA TẠM / SERIALIZE HDD ====================
+    // ==================== ĐỌC 2 SHEET MASTER & DETAIL / DATATABLES / SỬA TẠM / SERIALIZE HDD ====================
     function escapeHtml(value) {
         return String(value ?? '')
             .replace(/&/g, '&amp;')
@@ -584,18 +660,35 @@
         }
     }
 
-    function renderSheetTable(type, theadId, tbodyId, chkAllId) {
+    function destroyDataTableSafe(type) {
+        if (type === 'master' && dtMasterInstance) {
+            dtMasterInstance.destroy();
+            dtMasterInstance = null;
+        }
+        if (type === 'detail' && dtDetailInstance) {
+            dtDetailInstance.destroy();
+            dtDetailInstance = null;
+        }
+    }
+
+    function renderSheetDataTable(type) {
+        const tableId = type === 'master' ? 'dtMasterTable' : 'dtDetailTable';
+        const chkAllId = type === 'master' ? 'chkAllMaster' : 'chkAllDetail';
         const sheetObj = loadedExcelState[type];
-        const thead = document.getElementById(theadId);
-        const tbody = document.getElementById(tbodyId);
+
+        destroyDataTableSafe(type);
+
+        const tableEl = document.getElementById(tableId);
+        const thead = tableEl.querySelector('thead');
+        const tbody = tableEl.querySelector('tbody');
 
         let headHtml = `<tr>
-            <th class="text-center" style="width:45px;">
+            <th class="text-center no-sort" style="width:42px;">
                 <input type="checkbox" id="${chkAllId}" class="form-check-input" onchange="toggleAllSheetRows('${type}', this.checked)">
             </th>
-            <th style="width:55px;">Dòng</th>`;
+            <th class="text-center" style="width:55px;">Dòng</th>`;
         if (isExcelEditMode) {
-            headHtml += `<th class="text-center" style="width:50px;">Xóa</th>`;
+            headHtml += `<th class="text-center no-sort" style="width:52px;">Xóa</th>`;
         }
         sheetObj.headers.forEach(h => {
             headHtml += `<th class="text-nowrap">${escapeHtml(h)}</th>`;
@@ -606,13 +699,12 @@
         let bodyHtml = '';
         sheetObj.rows.forEach((rowArr, idx) => {
             const isChecked = sheetObj.selectedIndices.has(idx);
-            const searchStr = rowArr.map(c => String(c ?? '')).join(' ').toLowerCase();
-            bodyHtml += `<tr data-row-idx="${idx}" data-search="${escapeHtml(searchStr)}">`;
+            bodyHtml += `<tr data-row-idx="${idx}">`;
             bodyHtml += `<td class="text-center"><input type="checkbox" class="form-check-input row-chk-${type}" data-idx="${idx}" ${isChecked ? 'checked' : ''} onchange="onSheetRowCheckChange('${type}', ${idx}, this.checked)"></td>`;
-            bodyHtml += `<td class="text-muted small">${idx + 2}</td>`;
+            bodyHtml += `<td class="text-center text-muted small">${idx + 2}</td>`;
             if (isExcelEditMode) {
                 bodyHtml += `<td class="text-center">
-                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="deleteTempExcelRow('${type}', ${idx})" title="Xóa dòng này">
+                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="deleteTempExcelRow('${type}', ${idx})" title="Xóa dòng này">
                         <i class="fa-solid fa-trash-can"></i>
                     </button>
                 </td>`;
@@ -630,6 +722,27 @@
             bodyHtml += '</tr>';
         });
         tbody.innerHTML = bodyHtml;
+
+        const dt = $(`#${tableId}`).DataTable({
+            pageLength: 10,
+            lengthMenu: [[5, 10, 25, 50, 100, -1], [5, 10, 25, 50, 100, "Tất cả"]],
+            scrollX: true,
+            scrollY: '360px',
+            scrollCollapse: true,
+            autoWidth: false,
+            order: [],
+            columnDefs: [
+                { orderable: false, targets: 'no-sort' }
+            ],
+            language: {
+                url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/vi.json',
+                search: 'Tìm nhanh:',
+                lengthMenu: 'Hiển thị _MENU_ dòng'
+            }
+        });
+
+        if (type === 'master') dtMasterInstance = dt;
+        else dtDetailInstance = dt;
     }
 
     function commitTempCellEdit(td) {
@@ -641,9 +754,10 @@
         if (!loadedExcelState[type] || !loadedExcelState[type].rows[rIdx]) return;
         loadedExcelState[type].rows[rIdx][cIdx] = newVal;
 
-        const tr = td.closest('tr');
-        if (tr) {
-            tr.dataset.search = loadedExcelState[type].rows[rIdx].map(c => String(c ?? '')).join(' ').toLowerCase();
+        // Cập nhật cache tìm kiếm/sắp xếp của DataTables cho ô vừa sửa
+        const dt = type === 'master' ? dtMasterInstance : dtDetailInstance;
+        if (dt) {
+            dt.cell(td).invalidate('dom');
         }
     }
 
@@ -696,8 +810,10 @@
         sheetObj.selectedIndices.add(newIdx);
 
         renderExcelRowSelector();
-        const pane = document.getElementById(type === 'master' ? 'paneMasterTable' : 'paneDetailTable');
-        if (pane) pane.scrollTop = pane.scrollHeight;
+        const dt = type === 'master' ? dtMasterInstance : dtDetailInstance;
+        if (dt) {
+            dt.page('last').draw('page');
+        }
     }
 
     function deleteTempExcelRow(type, idx) {
@@ -746,7 +862,11 @@
         document.getElementById('tab-detail-btn').classList.toggle('active', !isMaster);
         document.getElementById('paneMasterTable').classList.toggle('d-none', !isMaster);
         document.getElementById('paneDetailTable').classList.toggle('d-none', isMaster);
-        filterExcelSelectorRows();
+
+        setTimeout(() => {
+            if (isMaster && dtMasterInstance) dtMasterInstance.columns.adjust();
+            if (!isMaster && dtDetailInstance) dtDetailInstance.columns.adjust();
+        }, 50);
     }
 
     function renderExcelRowSelector() {
@@ -755,26 +875,28 @@
         const tabDetailLi = document.getElementById('tab-detail-li');
 
         if (!loadedExcelState.master.headers.length) {
+            destroyDataTableSafe('master');
+            destroyDataTableSafe('detail');
             container.classList.add('d-none');
             return;
         }
 
         container.classList.remove('d-none');
         document.getElementById('tabMasterLabel').textContent = loadedExcelState.master.sheetName;
-        renderSheetTable('master', 'excelMasterThead', 'excelMasterTbody', 'chkAllMaster');
+        renderSheetDataTable('master');
 
         if (loadedExcelState.isMasterDetail) {
             tabDetailLi.classList.remove('d-none');
             document.getElementById('tabDetailLabel').textContent = loadedExcelState.detail.sheetName;
-            renderSheetTable('detail', 'excelDetailThead', 'excelDetailTbody', 'chkAllDetail');
+            renderSheetDataTable('detail');
             infoText.textContent = `Tệp: ${loadedExcelState.fileName} | Chế độ 2 sheet (${loadedExcelState.master.sheetName} & ${loadedExcelState.detail.sheetName}). Tích/bỏ tích ở Master sẽ tự đồng bộ Detail theo MaPhieu.`;
         } else {
             tabDetailLi.classList.add('d-none');
+            destroyDataTableSafe('detail');
             infoText.textContent = `Tệp: ${loadedExcelState.fileName} | Sheet: ${loadedExcelState.master.sheetName} (${loadedExcelState.master.rows.length} dòng).`;
             loadedExcelState.activeTab = 'master';
         }
 
-        document.getElementById('excelRowSearchInput').value = '';
         switchExcelTab(loadedExcelState.activeTab);
         updateSelectedCountBadges();
     }
@@ -794,8 +916,15 @@
                         if (String(dRow[dKeyIdx] ?? '').trim() === maPhieu) {
                             if (checked) loadedExcelState.detail.selectedIndices.add(dIdx);
                             else loadedExcelState.detail.selectedIndices.delete(dIdx);
-                            const chkEl = document.querySelector(`.row-chk-detail[data-idx="${dIdx}"]`);
-                            if (chkEl) chkEl.checked = checked;
+                            if (dtDetailInstance) {
+                                dtDetailInstance.rows().every(function () {
+                                    const tr = this.node();
+                                    if (tr && Number(tr.dataset.rowIdx) === dIdx) {
+                                        const chkEl = tr.querySelector('.row-chk-detail');
+                                        if (chkEl) chkEl.checked = checked;
+                                    }
+                                });
+                            }
                         }
                     });
                 }
@@ -805,9 +934,12 @@
     }
 
     function toggleAllSheetRows(type, checked) {
-        const tbodyId = type === 'master' ? 'excelMasterTbody' : 'excelDetailTbody';
-        const visibleRows = document.querySelectorAll(`#${tbodyId} tr:not(.d-none)`);
-        visibleRows.forEach(tr => {
+        const dt = type === 'master' ? dtMasterInstance : dtDetailInstance;
+        if (!dt) return;
+
+        dt.rows({ search: 'applied' }).every(function () {
+            const tr = this.node();
+            if (!tr) return;
             const idx = Number(tr.dataset.rowIdx);
             const chk = tr.querySelector(`.row-chk-${type}`);
             if (chk) chk.checked = checked;
@@ -824,14 +956,19 @@
                     const key = String(loadedExcelState.master.rows[mIdx][mKeyIdx] ?? '').trim();
                     if (key) activeMaPhieu.add(key);
                 });
-                loadedExcelState.detail.rows.forEach((dRow, dIdx) => {
-                    const k = String(dRow[dKeyIdx] ?? '').trim();
-                    const shouldCheck = activeMaPhieu.has(k);
-                    if (shouldCheck) loadedExcelState.detail.selectedIndices.add(dIdx);
-                    else loadedExcelState.detail.selectedIndices.delete(dIdx);
-                    const chkEl = document.querySelector(`.row-chk-detail[data-idx="${dIdx}"]`);
-                    if (chkEl) chkEl.checked = shouldCheck;
-                });
+                if (dtDetailInstance) {
+                    dtDetailInstance.rows().every(function () {
+                        const tr = this.node();
+                        if (!tr) return;
+                        const dIdx = Number(tr.dataset.rowIdx);
+                        const k = String(loadedExcelState.detail.rows[dIdx]?.[dKeyIdx] ?? '').trim();
+                        const shouldCheck = activeMaPhieu.has(k);
+                        if (shouldCheck) loadedExcelState.detail.selectedIndices.add(dIdx);
+                        else loadedExcelState.detail.selectedIndices.delete(dIdx);
+                        const chkEl = tr.querySelector('.row-chk-detail');
+                        if (chkEl) chkEl.checked = shouldCheck;
+                    });
+                }
             }
         }
         updateSelectedCountBadges();
@@ -839,15 +976,6 @@
 
     function toggleAllCurrentTabRows(checked) {
         toggleAllSheetRows(loadedExcelState.activeTab, checked);
-    }
-
-    function filterExcelSelectorRows() {
-        const keyword = document.getElementById('excelRowSearchInput').value.trim().toLowerCase();
-        const tbodyId = loadedExcelState.activeTab === 'master' ? 'excelMasterTbody' : 'excelDetailTbody';
-        document.querySelectorAll(`#${tbodyId} tr`).forEach(tr => {
-            const hay = tr.dataset.search || '';
-            tr.classList.toggle('d-none', Boolean(keyword && !hay.includes(keyword)));
-        });
     }
 
     function parseSheetAOA(sheet) {
@@ -1035,7 +1163,7 @@
                 icon: 'success',
                 showConfirmButton: true,
                 confirmButtonText: 'OK',
-                confirmButtonColor: '#198754'
+                confirmButtonColor: '#059669'
             });
         } catch (err) {
             Swal.hideLoading();
@@ -1147,7 +1275,7 @@
                     title: 'Khôi Phục Thành Công!',
                     text: `Đã khôi phục ${mCount} dòng Master${dCount > 0 ? ', ' + dCount + ' dòng Detail' : ''}${payload.template ? ' và tệp mẫu ' + payload.template.fileName : ''}.`,
                     icon: 'success',
-                    confirmButtonColor: '#198754'
+                    confirmButtonColor: '#059669'
                 });
             } catch (err) {
                 Swal.fire({ title: 'Lỗi Khôi Phục!', text: err.message, icon: 'error', confirmButtonColor: '#dc3545' });
@@ -1167,7 +1295,7 @@
             const res = await fetch(getApiUrl('/api/list-templates'));
             if (!res.ok) throw new Error('Không thể lấy danh sách biểu mẫu!');
             const data = await res.json();
-            
+
             if (!data.templates || data.templates.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="3" class="text-center py-3 text-muted">Chưa có biểu mẫu nào trong hệ thống.</td></tr>';
                 return;
@@ -1177,7 +1305,7 @@
             data.templates.forEach((name, idx) => {
                 html += `
                 <tr>
-                    <td class="fw-bold text-secondary">${idx + 1}</td>
+                    <td class="fw-bold text-secondary text-center">${idx + 1}</td>
                     <td>
                         <i class="fa-solid fa-file-word text-primary me-2"></i>
                         <span class="fw-semibold text-dark">${name}</span>
@@ -1204,13 +1332,13 @@
         const container = document.getElementById('docPreviewContainer');
         const ext = filename.split('.').pop().toLowerCase();
 
-        const fileRawUrl = filename === 'template.docx' 
+        const fileRawUrl = filename === 'template.docx'
             ? `${GITHUB_RAW_BASE}template.docx`
             : `${GITHUB_RAW_BASE}templates/${encodeURIComponent(filename)}`;
 
         container.innerHTML = `
-            <div class="d-flex flex-column align-items-center justify-content-center py-5 text-muted">
-                <div class="spinner-border text-primary mb-2" role="status"></div>
+            <div class="d-flex flex-column align-items-center justify-content-center py-5 text-white">
+                <div class="spinner-border text-light mb-2" role="status"></div>
                 <span>Đang tải tệp xem trước...</span>
             </div>
         `;
@@ -1340,7 +1468,7 @@
             if (!res.ok) throw new Error(data.detail || 'Lỗi tải tệp lên!');
 
             Swal.hideLoading();
-            Swal.fire({ title: 'Thành Công!', text: data.message, icon: 'success', showConfirmButton: true, confirmButtonText: 'OK', confirmButtonColor: '#198754' });
+            Swal.fire({ title: 'Thành Công!', text: data.message, icon: 'success', showConfirmButton: true, confirmButtonText: 'OK', confirmButtonColor: '#059669' });
             fileInput.value = '';
             loadTemplateList();
         } catch (err) {
@@ -1408,7 +1536,7 @@
             a.remove();
 
             Swal.hideLoading();
-            Swal.fire({ title: 'Thành Công!', text: 'Trộn biểu mẫu thành công!', icon: 'success', showConfirmButton: true, confirmButtonText: 'OK', confirmButtonColor: '#198754' });
+            Swal.fire({ title: 'Thành Công!', text: 'Trộn biểu mẫu thành công!', icon: 'success', showConfirmButton: true, confirmButtonText: 'OK', confirmButtonColor: '#059669' });
         } catch (err) {
             Swal.hideLoading();
             Swal.fire({ title: 'Lỗi Xử Lý!', text: err.message, icon: 'error', showConfirmButton: true, confirmButtonColor: '#dc3545' });
